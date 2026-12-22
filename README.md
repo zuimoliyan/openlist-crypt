@@ -221,6 +221,9 @@ openlist-crypt/
 │  ├─ server.py                    # 本地 HTTP 服务、配置存储、备份/分享配置、任务与日志
 │  └─ static/index.html            # 单页界面（无外部 CDN，离线可用）
 ├─ tests/                          # 交叉验证、后端 API 与浏览器 UI 自动化测试
+├─ licenses/                       # 第三方组件许可原文
+├─ THIRD_PARTY_NOTICES.md          # 第三方开源组件清单与合规义务
+├─ LICENSE                         # 本项目许可：MIT + NO CLAUDE (MITNC-1.0)
 └─ OpenListCryptLocal.spec         # PyInstaller spec（备查）
 ```
 
@@ -267,6 +270,22 @@ openlist-crypt/
 ### v1.3.x
 
 - 配置档案纳入 4 项加密参数；支持文件夹整体加解密、原生文件选择框、便携模式与单实例。
+
+---
+
+## 第三方组件与许可
+
+可执行文件与源码中用到的开源项目及其许可（完整清单、许可原文与义务说明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`licenses/`](licenses/)）：
+
+| 组件 | 许可证 | 用途 |
+|---|---|---|
+| Python 3.13、OpenSSL、libffi、libbzip2 等 | PSF-2.0 / Apache-2.0 / MIT 等 | 运行时与标准库（打包进 exe） |
+| PyNaCl + libsodium | Apache-2.0 + ISC | XSalsa20-Poly1305 加密、scrypt |
+| cffi、pycparser | MIT-0、BSD-3-Clause | PyNaCl 的 C 绑定 |
+| PyInstaller | GPL-2.0-or-later + Bootloader Exception | 单文件 exe 打包 |
+| rclone、Max-Sum/base32768 | MIT | crypt 格式参考与 base32768 移植（未包含 OpenList 代码） |
+
+要点：第三方组件仍按各自许可授权；发布 exe 时需随附 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 中的许可原文，保留版权与免责声明，且不得暗示上游项目官方背书。所有组件均为宽松许可或带例外的 GPL，可自由用于本项目（含闭源或 MITNC 授权分发）。
 
 ---
 
