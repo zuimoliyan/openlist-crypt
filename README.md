@@ -115,6 +115,23 @@
 
 > 重要：一旦往云盘上传了密文，就不要再改密码、盐值和这 4 项参数，否则 OpenList 将无法读取旧数据。
 
+### 内置默认配置（默认密钥与盐值）
+
+程序里内置了一套只读的默认配置，首次运行（或本地配置文件为空 / 损坏回退）时自动创建并设为当前配置，界面上不可修改或删除：
+
+| 项目 | 默认值 |
+|---|---|
+| 密钥（主密码 `password`） | `zuimoliyan` |
+| 盐值（`salt`） | `___Obfuscated___xJ5otQ31L4ODUp9DQshOGw`（rclone / OpenList 混淆值；解码后为空字符串，即未额外设置盐值，派生时使用 rclone 默认盐值） |
+| 文件名加密 `filename_encryption` | `standard`（标准，AES-256-EME） |
+| 目录名加密 `directory_name_encryption` | 启用（`true`） |
+| 文件名编码 `filename_encoding` | `base64` |
+| 加密后缀 `encrypted_suffix` | `.bin`（仅文件名加密为 `off` 时生效） |
+
+- 在 OpenList 中新建 Crypt 存储时，密码填 `zuimoliyan`、盐值填上面的混淆值（或留空，等价于使用 rclone 默认盐值），4 项参数按上表填写，即可与本工具的默认配置互通。
+- 默认密钥是公开写在源码和文档里的，**仅适合测试或不在意内容的场景**；正式使用建议在 OpenList 和本工具中同时新建一套自己的密码与盐值。
+- 该默认配置由程序代码生成，手动修改本地配置文件不会改变它。
+
 ---
 
 ## 格式细节（与 rclone v1.75.2 交叉验证）
