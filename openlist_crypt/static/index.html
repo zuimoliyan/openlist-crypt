@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenList Crypt 本地加密工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 7a5 5 0 0 0-5 5v2H9.5A1.5 1.5 0 0 0 8 15.5v8A1.5 1.5 0 0 0 9.5 25h13a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H21v-2a5 5 0 0 0-5-5zm0 2.4a2.6 2.6 0 0 1 2.6 2.6v2h-5.2v-2A2.6 2.6 0 0 1 16 9.4zm0 7.9a1.7 1.7 0 0 1 1 3.1v1.5a1 1 0 0 1-2 0v-1.5a1.7 1.7 0 0 1 1-3.1z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f2f4f8;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --line-strong: #cbd5e1;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 20px rgba(15, 23, 42, .05);
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 380px at 12% -120px, #dbeafe 0%, rgba(219, 234, 254, 0) 70%),
+      radial-gradient(900px 320px at 95% -100px, #e0e7ff 0%, rgba(224, 231, 255, 0) 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  code { font-family: var(--mono); background: #eef2f7; padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+  .hidden { display: none !important; }
+
+  /* top bar */
+  .topbar { background: rgba(255, 255, 255, .82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 9px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(145deg, #3b82f6, #1d4ed8); display: grid; place-items: center; color: #fff; flex: none; box-shadow: 0 5px 12px rgba(37, 99, 235, .3); }
+  .logo svg { width: 20px; height: 20px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
+  .brand .sub { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--ok-soft); color: var(--ok); border: 1px solid #a7f3d0; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(5, 150, 105, .18); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 12px 24px 36px; }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line-strong); background: #fff; color: var(--text); border-radius: 10px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .15s ease; white-space: nowrap; }
+  .btn:hover { border-color: #94a3b8; background: #f8fafc; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, .25); }
+  .btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: #eef2f7; color: var(--text); border-color: transparent; }
+  .btn.danger { color: var(--danger); }
+  .btn.ghost.danger:hover { background: var(--danger-soft); color: var(--danger); }
+  .btn.small { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn.tiny { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+  .btn.big { padding: 10px 26px; font-size: 14.5px; border-radius: 12px; }
+  .btn.link { border: none; background: none; color: var(--accent); padding: 4px 2px; font-weight: 600; }
+  .btn.link:hover { background: none; text-decoration: underline; }
+  .btn .ico { flex: none; display: inline-flex; color: var(--accent); }
+  .btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 4px; background: #e9edf4; padding: 4px; border-radius: 12px; width: fit-content; max-width: 100%; margin-bottom: 10px; overflow-x: auto; }
+  .tab { border: none; background: transparent; padding: 6px 20px; border-radius: 8px; font-weight: 600; font-size: 13.5px; color: var(--muted); cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: #fff; color: var(--accent-dark); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 22px; margin-bottom: 10px; }
+  .card-head { margin-bottom: 10px; }
+  .card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+  .card-head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .card-head.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-head.row h2 { margin: 0; }
+
+  /* config bar */
+  .config-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; flex-wrap: wrap; }
+  .config-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .config-bar .label { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .4px; }
+  /* 页面参数与当前配置不一致（已修改、仅本次生效）时的橙色 * 标记 */
+  .config-bar .label.conflict { color: #c2410c; }
+  .config-bar .label.conflict::after { content: "*"; color: #ea580c; font-weight: 800; margin-left: 2px; }
+  .op-card .form-grid .field.conflict > label { color: #c2410c; }
+  .op-card .form-grid .field.conflict > label::before { content: "*"; color: #ea580c; font-weight: 800; margin-right: 3px; }
+  .config-bar select { min-width: 170px; max-width: 260px; padding: 6px 30px 6px 10px; width: auto; }
+  .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; font-weight: 600; border: 1px solid #bfdbfe; }
+  .chip.gray { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+
+  /* form elements */
+  .field { margin-bottom: 12px; }
+  .field-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .field label, .field-top label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #1e293b; }
+  .field-top label { margin-bottom: 0; }
+  input:not([type]), input[type=text], input[type=password], select, textarea {
+    width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 11px; background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.65; min-height: 92px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .14); }
+  input::placeholder, textarea::placeholder { color: #94a3b8; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+  .hint { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+  .hint.warn { color: var(--warn); }
+  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; user-select: none; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .input-eye { position: relative; }
+  .input-eye input { padding-right: 58px; }
+  .input-eye .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .input-eye .eye:hover { background: var(--accent-soft); }
+
+  /* compact pickers: buttons only + chips */
+  .offscreen { position: absolute !important; left: -9999px; top: 0; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+  .pick-empty { font-size: 12.5px; color: var(--muted); }
+  .pick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 70px; overflow-y: auto; padding-right: 2px; }
+  .path-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 3px 4px 3px 10px; border-radius: 8px; background: #f1f5f9; border: 1px solid var(--line); font-size: 12.5px; color: #334155; }
+  .path-chip.folder { color: var(--accent-dark); background: var(--accent-soft); border-color: #bfdbfe; }
+  .path-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+  .path-chip-x { border: none; background: transparent; color: #64748b; width: 20px; height: 20px; line-height: 1; border-radius: 6px; cursor: pointer; font-size: 14px; padding: 0; flex: none; }
+  .path-chip-x:hover { background: #e2e8f0; color: var(--danger); }
+  .dest-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pick-dest { max-width: 100%; justify-content: flex-start; }
+  .pick-dest .pick-dest-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 620px; }
+  .pick-dest .ico { flex: none; color: var(--accent); display: inline-flex; }
+  .pick-dest.has-value { border-color: #93c5fd; background: var(--accent-soft); color: var(--accent-dark); font-family: var(--mono); font-weight: 500; font-size: 12.5px; }
+  .pick-dest.has-value .ico { color: var(--accent-dark); }
+
+  /* help tooltip */
+  .qmark { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #eef2f7; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: help; flex: none; border: 1px solid var(--line); user-select: none; }
+  .qmark:hover, .qmark:focus { background: var(--accent-soft); color: var(--accent-dark); border-color: #bfdbfe; outline: none; }
+  .qmark::after { content: attr(data-tip); position: absolute; top: calc(100% + 9px); right: -4px; width: 270px; max-width: 72vw; padding: 8px 10px; border-radius: 10px; background: #0f172a; color: #f8fafc; font-size: 12px; font-weight: 400; line-height: 1.55; text-align: left; white-space: normal; box-shadow: 0 10px 24px rgba(15, 23, 42, .22); opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity .14s ease, transform .14s ease, visibility .14s; z-index: 60; pointer-events: none; }
+  .qmark::before { content: ""; position: absolute; top: calc(100% + 3px); right: 3px; border: 6px solid transparent; border-bottom-color: #0f172a; opacity: 0; visibility: hidden; transition: opacity .14s ease, visibility .14s; z-index: 61; pointer-events: none; }
+  .qmark:hover::after, .qmark:hover::before, .qmark:focus::after, .qmark:focus::before { opacity: 1; visibility: visible; transform: none; }
+  .qmark.tip-left::after { right: auto; left: -8px; }
+  .qmark.tip-left::before { right: auto; left: 2px; }
+
+  /* encrypt: optional config backup next to the output folder */
+  .backup-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border: 1px dashed var(--line-strong); border-radius: 12px; background: #f8fafc; }
+  .backup-row .check { display: inline-flex; align-items: center; margin: 0; font-size: 12.8px; font-weight: 600; color: #1e293b; white-space: nowrap; }
+  .backup-row .check input { margin: 0; flex: none; }
+  .backup-row .hint-inline { font-size: 12px; color: var(--muted); flex: 1 1 260px; }
+  .backup-row code { font-size: 11.5px; }
+
+  /* decrypt: temporary share config ("添加解密配置") */
+  .share-panel { margin-bottom: 12px; padding: 9px 12px; border: 1px dashed var(--line-strong); border-radius: 12px; background: #f8fafc; }
+  .share-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .share-toggle { font-weight: 700; color: #1e293b; white-space: nowrap; }
+  .share-head .hint { margin: 0; flex: 1 1 260px; }
+  .share-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .share-row .btn { flex: none; }
+  .share-file { font-size: 12.5px; color: var(--muted); word-break: break-all; }
+  .share-file.ok { color: var(--ok); font-weight: 700; }
+  .share-profile-name { font-size: 13px; font-weight: 700; color: #9a3412; padding: 5px 11px; border-radius: 8px; background: #fff7ed; border: 1px solid #fdba74; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .share-profile-name.warn { color: var(--warn); background: var(--warn-soft); border-color: #fde68a; font-weight: 600; }
+  .config-bar .label.share { color: #c2410c; }
+  #dec-share-op-note { margin: 0 0 10px; }
+
+  /* config grid */
+  .config-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .config-main { min-width: 0; }
+  .profile-items { display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+  .profile-empty { color: var(--muted); font-size: 13px; padding: 14px 10px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 10px; }
+  .profile-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: all .15s; background: #fff; }
+  .profile-item:hover { border-color: #93c5fd; background: #f8fbff; }
+  .profile-item.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px rgba(37, 99, 235, .12); }
+  .profile-item .pi-top { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .profile-item .pi-name { font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-item .pi-sub { margin-top: 3px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); border: 1px solid #a7f3d0; flex: none; }
+  .badge.builtin { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+  .pi-badges { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  #panel-config input:disabled, #panel-config select:disabled { background-color: #f1f5f9; color: #94a3b8; border-color: var(--line); cursor: not-allowed; box-shadow: none; }
+  #panel-config .eye:disabled { opacity: .45; cursor: not-allowed; }
+  .profile-io { display: flex; gap: 8px; margin-top: 14px; }
+  .profile-io .btn { flex: 1; }
+  #data-dir-label { display: inline-block; max-width: 100%; word-break: break-all; white-space: normal; margin-top: 2px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .form-grid.four { grid-template-columns: 1.3fr 1fr 1fr .9fr; gap: 0 12px; }
+  .form-grid.four.three { grid-template-columns: 1.3fr 1fr 1fr; }
+  .form-grid .span2 { grid-column: 1 / -1; }
+  .fop-wrap { margin-bottom: 12px; }
+  .form-grid .field { margin-bottom: 10px; }
+  .form-grid.four .field { margin-bottom: 0; }
+  .form-grid.four label { font-size: 12.5px; margin-bottom: 4px; }
+  .form-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding-top: 16px; border-top: 1px dashed var(--line); }
+  .status-line { padding: 6px 11px; border-radius: 9px; background: #f8fafc; border: 1px solid var(--line); font-size: 12.2px; color: var(--muted); line-height: 1.5; }
+  .status-line.dirty { background: var(--warn-soft); border-color: #fde68a; color: var(--warn); }
+  .status-line.saved { background: var(--ok-soft); border-color: #a7f3d0; color: var(--ok); }
+  .op-summary { margin-top: 10px; }
+
+  /* OpenList card */
+  table.kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.kv th { width: 150px; text-align: left; font-weight: 600; color: var(--muted); padding: 9px 12px 9px 0; vertical-align: top; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+  table.kv td { padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
+  table.kv tr:last-child th, table.kv tr:last-child td { border-bottom: none; }
+  .val { font-weight: 700; color: var(--accent-dark); }
+  .val small, table.kv td small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+  .preview { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .preview-line { display: flex; align-items: center; gap: 8px; }
+  .preview-line label { display: block; font-size: 12.5px; font-weight: 600; margin: 0; white-space: nowrap; flex: none; }
+  .preview-line input { flex: 1; min-width: 0; padding: 7px 10px; }
+  .preview-line select { width: 92px; flex: none; padding: 7px 28px 7px 10px; }
+  .preview-line .btn { flex: none; }
+  .preview-out { margin-top: 8px; padding: 7px 11px; border-radius: 9px; background: #f8fafc; border: 1px solid var(--line); font-family: var(--mono); font-size: 12.2px; color: #334155; word-break: break-all; min-height: 34px; line-height: 1.5; }
+  .preview-out.ok { background: var(--ok-soft); border-color: #a7f3d0; color: #065f46; }
+  .preview-out.err { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+  .callout { margin-top: 10px; padding: 7px 12px; border-radius: 10px; font-size: 12.3px; line-height: 1.5; }
+  .callout.warn { background: var(--warn-soft); border: 1px solid #fde68a; color: #78350f; }
+  .callout.info { background: var(--accent-soft); border: 1px solid #bfdbfe; color: #1e3a8a; }
+
+  /* task card */
+  .task-card { position: relative; }
+  .task-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .task-head h2 { margin: 0; font-size: 15.5px; display: inline; }
+  .task-state { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #e0f2fe; color: #0369a1; vertical-align: 2px; }
+  .task-state.done { background: var(--ok-soft); color: var(--ok); }
+  .task-state.error { background: var(--danger-soft); color: var(--danger); }
+  .task-state.cancelled { background: var(--warn-soft); color: var(--warn); }
+  .progress { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #2563eb); border-radius: 999px; transition: width .25s ease; }
+  .progress-bar.done { background: linear-gradient(90deg, #10b981, #059669); }
+  .progress-bar.error { background: linear-gradient(90deg, #f87171, #dc2626); }
+  .progress-bar.cancelled { background: linear-gradient(90deg, #fbbf24, #d97706); }
+  .task-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: #334155; font-weight: 600; }
+  .task-current { margin-top: 4px; font-size: 12.5px; color: var(--muted); min-height: 19px; word-break: break-all; }
+  .log-head { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; margin-bottom: 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .logbox { background: #0b1220; color: #cbd5e1; border-radius: 12px; padding: 8px 12px; height: 168px; overflow: auto; font-family: var(--mono); font-size: 12.2px; line-height: 1.6; }
+  .log-line { white-space: pre-wrap; word-break: break-all; }
+  .log-line .lt { color: #64748b; margin-right: 8px; }
+  .log-line.warn { color: #fbbf24; }
+  .log-line.error { color: #f87171; }
+  .log-line.info { color: #dbe4f0; }
+  .log-empty { color: #64748b; }
+
+  /* help */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: step; }
+  .step { position: relative; background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .step .num { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; margin-bottom: 8px; }
+  .step h3 { margin: 0 0 4px; font-size: 13.5px; }
+  .step p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .help-list { margin: 8px 0 0; padding-left: 20px; }
+  .help-list li { margin-bottom: 7px; font-size: 13.2px; }
+  .help-list li strong { color: #0f172a; }
+  .help-sub { margin: 20px 0 8px; font-size: 14.5px; }
+  .help-sub:first-child { margin-top: 0; }
+
+  /* toast */
+  #toast-wrap { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; max-width: 420px; }
+  .toast { padding: 11px 16px; border-radius: 12px; background: #0f172a; color: #fff; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(15, 23, 42, .25); animation: toastIn .22s ease; line-height: 1.5; word-break: break-word; }
+  .toast.ok { background: #065f46; }
+  .toast.err { background: #991b1b; }
+  .toast.warn { background: #92400e; }
+  .toast.out { opacity: 0; transform: translateY(6px); transition: all .25s ease; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* modal (log viewer) */
+  .modal { position: fixed; inset: 0; z-index: 150; background: rgba(15, 23, 42, .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; }
+  .modal-card { background: #fff; border-radius: 18px; padding: 20px 22px; width: min(920px, 100%); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 30px 70px rgba(15, 23, 42, .35); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 16.5px; }
+  .modal-sub { font-size: 12.5px; color: var(--muted); }
+  .logbox-big { flex: 1; height: auto; min-height: 260px; max-height: 62vh; }
+  .modal-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .modal-hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .op-card .status-line { margin-bottom: 2px; }
+  /* "启用修改" switch: when unchecked the crypt parameter controls are greyed out and disabled;
+     values stay in effect, the lock only prevents accidental edits */
+  .op-head-tools { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+  .op-head-tools .op-reset { display: none; flex: none; color: #c2410c; border-color: #fdba74; background: #fff7ed; }
+  .op-card.conflict .op-head-tools .op-reset { display: inline-flex; }
+  .op-head-tools .op-reset:hover { background: #ffedd5; }
+  .backup-row.forced .hint-inline { color: #c2410c; font-weight: 600; }
+  .backup-row.forced .check { color: #c2410c; }
+  .op-unlock { font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; }
+  .op-unlock input { width: 15px; height: 15px; }
+  .op-card.op-locked .form-grid .field:not(.conflict),
+  .op-card.op-locked .preview-line { opacity: .55; }
+  /* 临时分享配置：参数锁定，但名称预览仍可用，保持正常亮度 */
+  .op-card.op-locked.share-mode .preview-line { opacity: 1; }
+  .op-card.op-locked.share-mode .op-unlock { color: #9a3412; }
+  .op-card.op-locked .preview-line .btn:disabled { opacity: 1; }
+  .op-card.op-locked input:disabled,
+  .op-card.op-locked select:disabled { background-color: #f1f5f9; color: #94a3b8; border-color: var(--line); cursor: not-allowed; box-shadow: none; }
+
+  /* bye overlay */
+  .bye { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); display: grid; place-items: center; }
+  .bye-card { background: #fff; border-radius: 20px; padding: 34px 40px; text-align: center; max-width: 420px; box-shadow: 0 30px 60px rgba(15, 23, 42, .3); }
+  .bye-card h2 { margin: 0 0 8px; font-size: 18px; }
+  .bye-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+  @media (max-width: 900px) {
+    .config-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .brand .sub { display: none; }
+    .topbar-inner { padding: 10px 16px; }
+    main { padding: 12px 14px 40px; }
+    .card { padding: 16px 16px; }
+    .form-grid.four, .form-grid.four.three { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  }
+  @media (max-width: 620px) {
+    .form-grid, .form-grid.four, .form-grid.four.three { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .top-actions .pill { display: none; }
+    .tab { padding: 6px 14px; }
+    .preview-line { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3a4.5 4.5 0 0 0-4.5 4.5V9H6.2A1.2 1.2 0 0 0 5 10.2v8.6A1.2 1.2 0 0 0 6.2 20h11.6a1.2 1.2 0 0 0 1.2-1.2v-8.6A1.2 1.2 0 0 0 17.8 9h-1.3V7.5A4.5 4.5 0 0 0 12 3Zm0 2.2a2.3 2.3 0 0 1 2.3 2.3V9H9.7V7.5A2.3 2.3 0 0 1 12 5.2Zm0 6.9a1.5 1.5 0 0 1 .9 2.7v1.4a.9.9 0 0 1-1.8 0v-1.4A1.5 1.5 0 0 1 12 12.1Z" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <h1>OpenList Crypt 本地加密工具</h1>
+        <p class="sub">本地加密 → 手动上传云盘 → OpenList 加密路径直接在线解密查看</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="run-pill"><i></i>服务运行中</span>
+      <button class="btn ghost small" id="btn-view-log" title="查看本次运行的完整日志">查看日志</button>
+      <button class="btn ghost small danger" id="btn-shutdown" title="停止本地服务并退出程序">退出程序</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="encrypt" role="tab">加密</button>
+    <button class="tab" data-tab="decrypt" role="tab">解密</button>
+    <button class="tab" data-tab="config" role="tab">配置</button>
+    <button class="tab" data-tab="help" role="tab">使用说明</button>
+  </nav>
+
+  <!-- current config bar (encrypt / decrypt tabs) -->
+  <section class="card config-bar" id="config-bar">
+    <div class="config-bar-left">
+      <span class="label" id="active-label">当前配置</span>
+      <select id="active-select" aria-label="当前配置"></select>
+      <span class="share-profile-name hidden" id="share-profile-name"></span>
+      <span class="chips" id="active-summary"></span>
+    </div>
+    <button class="btn link" id="btn-goto-config">管理配置 →</button>
+  </section>
+
+  <!-- ENCRYPT -->
+  <section class="tab-panel" id="panel-encrypt">
+    <div class="card">
+      <div class="card-head">
+        <h2>本地加密</h2>
+        <p>选择文件或文件夹，生成可直接上传云盘的密文；选文件夹时会把文件夹本身（加密后的目录名）连同其中全部内容一起加密。</p>
+      </div>
+      <div class="field pick-field">
+        <div class="field-top">
+          <label>要加密的文件 / 文件夹</label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="选文件夹会把该文件夹本身（加密后的文件夹名）和其中全部内容（含子目录）一起加密：输出目录下会生成一个加密后的文件夹，里面是加密后的文件。可多次点击追加多个来源，点标签上的 × 可移除。">?</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" data-pick="dir" data-target="enc-sources"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2h8A1.5 1.5 0 0 1 20.5 8.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="btn-label">选择文件夹</span></button>
+          <button class="btn small" data-pick="files" data-target="enc-sources"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h6.2L18.5 8.8V19A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.7V9h5.1" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="btn-label">选择文件</span></button>
+          <button class="btn small ghost" data-clear="enc-sources">清空</button>
+          <span class="pick-empty" id="enc-sources-empty">未选择任何文件或文件夹</span>
+        </div>
+        <div class="pick-list hidden" id="enc-sources-list"></div>
+        <textarea id="enc-sources" class="offscreen" spellcheck="false" tabindex="-1" aria-hidden="true"></textarea>
+      </div>
+      <div class="field pick-field">
+        <div class="field-top">
+          <label>输出目录</label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="密文输出到这里；把输出目录里的内容原样上传到云盘 OpenList Crypt 的「远程路径」文件夹即可。">?</span>
+        </div>
+        <div class="dest-row">
+          <button class="btn small pick-dest" id="enc-dest-btn" data-pick="dir" data-target="enc-dest" title="选择输出目录">
+            <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2h8A1.5 1.5 0 0 1 20.5 8.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+            <span class="pick-dest-text">选择输出文件夹</span>
+          </button>
+          <button class="btn small ghost" data-clear="enc-dest">清空</button>
+        </div>
+        <div class="backup-row">
+          <label class="check" title="加密完成后，在输出目录内生成一份配置备份文件（<输出目录名>.年-月-日.config-backup.json），与输出文件同级，包含当前全部配置和本次实际使用的加密方案。"><input type="checkbox" id="enc-backup-config"><span>备份当前加密配置</span></label>
+          <span class="hint-inline" id="enc-backup-hint">完成后在输出目录内、与输出文件同级生成 <code>&lt;输出目录名&gt;.年-月-日.config-backup.json</code>（内容已加密），接收方加载后即可解密</span>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="勾选后，加密完成时会在输出目录内、与输出文件同级生成一份配置备份（&lt;输出目录名&gt;.年-月-日.config-backup.json）：包含你当前的全部配置，以及本次加密实际使用的密码、盐值和 4 项参数，内容会加密保存（非明文），接收方在本软件中加载时自动解密。把密文和这份备份文件发给接收方，对方在「解密」页勾选「添加解密配置」并选择该文件即可直接解密，无需手动核对参数。">?</span>
+        </div>
+        <input id="enc-dest" type="hidden">
+      </div>
+      <div class="form-foot">
+        <label class="check"><input type="checkbox" id="enc-overwrite"><span>覆盖输出目录中已存在的文件（不勾选则跳过并记录日志）</span></label>
+        <button class="btn primary big" id="btn-start-encrypt">开始加密</button>
+      </div>
+    </div>
+
+    <div class="card op-card">
+      <div class="card-head row">
+        <h2>加密参数（必须与 OpenList 里的 Crypt 配置一致）</h2>
+        <div class="op-head-tools">
+          <button class="btn small ghost op-reset" id="enc-op-reset" type="button" title="把加密 / 解密页的 4 项参数恢复为当前配置保存的值，并清除修改标记">↺ 恢复为当前配置</button>
+          <label class="check op-unlock" title="不勾选时仅锁定界面防止误触：参数仍按当前显示值生效，加密 / 解密照常使用；勾选后才能修改。"><input type="checkbox" id="enc-unlock"><span>启用修改</span></label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="这 4 项就是「当前配置」的加密参数：在此修改会同步回当前配置，加密 / 解密两页共用；必须与 OpenList 的 Crypt 配置一致。未勾选「启用修改」时仅锁定界面防误触，参数仍按当前显示值生效。">?</span>
+        </div>
+      </div>
+      <div class="form-grid four">
+        <div class="field">
+          <label for="enc-mode">文件名加密</label>
+          <select id="enc-mode">
+            <option value="off">关闭（原名 + 后缀）</option>
+            <option value="standard">标准（AES-256-EME，推荐）</option>
+            <option value="obfuscate">混淆（弱）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="enc-dir">目录名加密</label>
+          <select id="enc-dir">
+            <option value="false">禁用（目录名明文）</option>
+            <option value="true">启用（目录名加密）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="enc-encoding">文件名编码</label>
+          <select id="enc-encoding">
+            <option value="base64">base64（默认）</option>
+            <option value="base32">base32</option>
+            <option value="base32768">base32768</option>
+          </select>
+        </div>
+        <div class="field" id="enc-suffix-field">
+          <label for="enc-suffix">后缀（仅「关闭」时）</label>
+          <input id="enc-suffix" maxlength="20" spellcheck="false" placeholder=".bin" value=".bin">
+        </div>
+      </div>
+      <div class="status-line op-summary" id="enc-op-summary"></div>
+      <div class="preview">
+        <div class="preview-line">
+          <label for="enc-pv-sample">名称预览</label>
+          <input id="enc-pv-sample" spellcheck="false" placeholder="输入示例名称，例如 照片.jpg">
+          <select id="enc-pv-kind" aria-label="示例类型">
+            <option value="file">文件</option>
+            <option value="dir">文件夹</option>
+          </select>
+          <button class="btn small" id="enc-pv-btn">预览</button>
+        </div>
+        <div class="preview-out" id="enc-pv-out">加密后的名字会显示在这里，可与云盘里的密文文件名对照。</div>
+      </div>
+      <div class="callout warn"><strong>重要：</strong>一旦上传密文，这 4 项参数及密码、盐值都<strong>不要</strong>再改，否则 OpenList 将无法读取旧数据。</div>
+    </div>
+  </section>
+
+  <!-- DECRYPT -->
+  <section class="tab-panel hidden" id="panel-decrypt">
+    <div class="card">
+      <div class="card-head">
+        <h2>本地解密</h2>
+        <p>选择从云盘下载回来的密文目录（或本工具生成的密文目录），连同文件夹本身一起还原成原始文件夹和文件。</p>
+      </div>
+      <div class="share-panel">
+        <div class="share-head">
+          <label class="check share-toggle" title="收到别人发来的密文和配置备份文件时勾选：加载对方的配置仅用于本次解密，不会改动你现有的任何配置。"><input type="checkbox" id="dec-share-toggle"><span>添加解密配置</span></label>
+          <span class="hint">收到别人的密文 + 配置备份时勾选，用对方的配置临时解密，不影响自己的配置。</span>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="勾选「添加解密配置」后，点「选择配置」选择对方加密时生成的配置备份文件（*.config-backup.json，或「配置」页导出的备份）。加载后，左上角的配置会变成「临时分享配置」，解密参数自动套用分享文件里的密码、盐值和 4 项参数；只用于本次解密，不会写入或修改你的配置。解密完成后取消勾选即可恢复使用自己的配置。">?</span>
+        </div>
+        <div class="share-row hidden" id="dec-share-row">
+          <button class="btn small" id="dec-share-pick" type="button"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 3.5a4.5 4.5 0 0 0-5.6 5.6L3.5 14.5V19h4.5l5.4-5.4a4.5 4.5 0 0 0 5.6-5.6l-3 3-2.5-2.5 3-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="btn-label">选择配置</span></button>
+          <span class="share-file" id="dec-share-file">尚未选择配置备份文件（.json）</span>
+          <button class="btn small ghost hidden" id="dec-share-clear" type="button">退出分享配置</button>
+          <input type="file" id="dec-share-input" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="field pick-field">
+        <div class="field-top">
+          <label>要解密的密文目录 / 文件</label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="选文件夹时会同时还原该文件夹的名字和其中内容（如 fdujs… → test）；若所选文件夹名本身不是密文（例如本工具的输出目录），则把它当普通容器，只解密其中内容。无法识别的文件（不是用当前配置加密的）会被跳过并写入日志。">?</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" data-pick="dir" data-target="dec-sources"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2h8A1.5 1.5 0 0 1 20.5 8.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="btn-label">选择文件夹</span></button>
+          <button class="btn small" data-pick="files" data-target="dec-sources"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h6.2L18.5 8.8V19A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.7V9h5.1" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="btn-label">选择文件</span></button>
+          <button class="btn small ghost" data-clear="dec-sources">清空</button>
+          <span class="pick-empty" id="dec-sources-empty">未选择任何密文目录或文件</span>
+        </div>
+        <div class="pick-list hidden" id="dec-sources-list"></div>
+        <textarea id="dec-sources" class="offscreen" spellcheck="false" tabindex="-1" aria-hidden="true"></textarea>
+      </div>
+      <div class="field pick-field">
+        <div class="field-top">
+          <label>输出目录（还原后的明文存放位置）</label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="还原后的明文保存到这里。解密必须使用与加密时完全相同的配置，密码或盐值不对不会输出错误文件。">?</span>
+        </div>
+        <div class="dest-row">
+          <button class="btn small pick-dest" id="dec-dest-btn" data-pick="dir" data-target="dec-dest" title="选择输出目录">
+            <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2h8A1.5 1.5 0 0 1 20.5 8.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+            <span class="pick-dest-text">选择输出文件夹</span>
+          </button>
+          <button class="btn small ghost" data-clear="dec-dest">清空</button>
+        </div>
+        <input id="dec-dest" type="hidden">
+      </div>
+      <div class="form-foot">
+        <label class="check"><input type="checkbox" id="dec-overwrite"><span>覆盖输出目录中已存在的文件（不勾选则跳过并记录日志）</span></label>
+        <button class="btn primary big" id="btn-start-decrypt">开始解密</button>
+      </div>
+    </div>
+
+    <div class="card op-card">
+      <div class="card-head row">
+        <h2>解密参数（必须与加密时 / OpenList 里的 Crypt 配置一致）</h2>
+        <div class="op-head-tools">
+          <button class="btn small ghost op-reset" id="dec-op-reset" type="button" title="把加密 / 解密页的 4 项参数恢复为当前配置保存的值，并清除修改标记">↺ 恢复为当前配置</button>
+          <label class="check op-unlock" title="不勾选时仅锁定界面防止误触：参数仍按当前显示值生效，加密 / 解密照常使用；勾选后才能修改。"><input type="checkbox" id="dec-unlock"><span>启用修改</span></label>
+          <span class="qmark" tabindex="0" role="note" aria-label="提示" data-tip="这 4 项就是「当前配置」的加密参数：在此修改会同步回当前配置，加密 / 解密两页共用；必须与加密时 / OpenList 的 Crypt 配置一致。未勾选「启用修改」时仅锁定界面防误触，参数仍按当前显示值生效。">?</span>
+        </div>
+      </div>
+      <div class="callout info hidden" id="dec-share-op-note"></div>
+      <div class="form-grid four">
+        <div class="field">
+          <label for="dec-mode">文件名加密</label>
+          <select id="dec-mode">
+            <option value="off">关闭（原名 + 后缀）</option>
+            <option value="standard">标准（AES-256-EME，推荐）</option>
+            <option value="obfuscate">混淆（弱）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dec-dir">目录名加密</label>
+          <select id="dec-dir">
+            <option value="false">禁用（目录名明文）</option>
+            <option value="true">启用（目录名加密）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dec-encoding">文件名编码</label>
+          <select id="dec-encoding">
+            <option value="base64">base64（默认）</option>
+            <option value="base32">base32</option>
+            <option value="base32768">base32768</option>
+          </select>
+        </div>
+        <div class="field" id="dec-suffix-field">
+          <label for="dec-suffix">后缀（仅「关闭」时）</label>
+          <input id="dec-suffix" maxlength="20" spellcheck="false" placeholder=".bin" value=".bin">
+        </div>
+      </div>
+      <div class="status-line op-summary" id="dec-op-summary"></div>
+      <div class="preview">
+        <div class="preview-line">
+          <label for="dec-pv-sample">名称预览</label>
+          <input id="dec-pv-sample" spellcheck="false" placeholder="输入云盘里的密文文件名，例如 Rcr7E7KfO2ZgrXuRxIucGA">
+          <select id="dec-pv-kind" aria-label="示例类型">
+            <option value="file">文件</option>
+            <option value="dir">文件夹</option>
+          </select>
+          <button class="btn small" id="dec-pv-btn">解密预览</button>
+        </div>
+        <div class="preview-out" id="dec-pv-out">解密后的真实名字会显示在这里，可拿它核对云盘里的密文文件名。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASK -->
+  <section class="card task-card hidden" id="task-card">
+    <div class="task-head">
+      <div><h2 id="task-title">任务进度</h2><span class="task-state" id="task-state"></span></div>
+      <div class="btn-row">
+        <button class="btn small danger" id="btn-cancel-task" hidden>取消任务</button>
+        <button class="btn small ghost" id="btn-hide-task">收起</button>
+      </div>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="task-meta">
+      <span id="task-count">0 / 0 个文件</span>
+      <span id="task-bytes">0 B / 0 B</span>
+      <span id="task-elapsed"></span>
+    </div>
+    <div class="task-current" id="task-current"></div>
+    <div class="log-head">
+      <span>任务日志</span>
+      <div class="btn-row">
+        <button class="btn tiny ghost" id="btn-copy-tasklog">复制日志</button>
+        <button class="btn tiny ghost" id="btn-view-log2">查看全部日志</button>
+      </div>
+    </div>
+    <div class="logbox" id="task-log"><div class="log-empty">暂无日志</div></div>
+  </section>
+
+  <!-- CONFIG -->
+  <section class="tab-panel hidden" id="panel-config">
+    <div class="config-grid">
+      <aside class="card">
+        <div class="card-head row">
+          <h2>配置档案</h2>
+          <button class="btn small primary" id="btn-new-profile">＋ 新建</button>
+        </div>
+        <div id="profile-items" class="profile-items"></div>
+        <div class="profile-io">
+          <button class="btn small" id="btn-export-config" title="导出全部配置（可选择保存文件夹）">导出备份</button>
+          <button class="btn small" id="btn-import-config">导入备份</button>
+          <input type="file" id="file-import-config" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint warn">导出 / 导入的备份文件与本机配置使用同一套加密与校验方式（不是明文），请妥善保管。当前配置保存在：<br><code id="data-dir-label">…</code></p>
+        <p class="hint" id="data-mode-note"></p>
+      </aside>
+
+      <div class="config-main">
+        <div class="card">
+          <div class="card-head">
+            <h2 id="form-title">新建配置</h2>
+            <p>配置保存<strong>名称、主密码、盐值</strong>和 4 项<strong>加密参数</strong>；「加密」「解密」页直接使用当前配置的这 4 项，在任一页修改会同步回当前配置（内置「默认配置」不可修改，页面修改仅本次生效）。</p>
+          </div>
+          <div class="form-grid">
+            <div class="field span2">
+              <label for="f-name">配置名称</label>
+              <input id="f-name" maxlength="60" placeholder="例如 我的加密盘（仅用于区分不同配置）">
+            </div>
+            <div class="field span2">
+              <label for="f-password">主密码</label>
+              <div class="input-eye">
+                <input id="f-password" type="password" autocomplete="new-password" spellcheck="false" placeholder="OpenList Crypt 配置里的「密码」">
+                <button type="button" class="eye" data-eye="f-password">显示</button>
+              </div>
+              <p class="hint">直接填明文即可。也支持粘贴带 <code>___Obfuscated___</code> 前缀的 OpenList / rclone 混淆值，程序会自动识别还原。</p>
+            </div>
+            <div class="field span2">
+              <label for="f-salt">盐值（第二密码，可选但推荐）</label>
+              <div class="input-eye">
+                <input id="f-salt" type="password" autocomplete="new-password" spellcheck="false" placeholder="OpenList 里的「盐值」，没有可留空">
+                <button type="button" class="eye" data-eye="f-salt">显示</button>
+              </div>
+            </div>
+            <div class="span2 fop-wrap">
+              <div class="form-grid four" id="f-op-grid">
+                <div class="field">
+                  <label for="f-mode">文件名加密</label>
+                  <select id="f-mode">
+                    <option value="off">关闭（原名 + 后缀）</option>
+                    <option value="standard">标准（AES-256-EME，推荐）</option>
+                    <option value="obfuscate">混淆（弱）</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-dir">目录名加密</label>
+                  <select id="f-dir">
+                    <option value="false">禁用（目录名明文）</option>
+                    <option value="true">启用（目录名加密）</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f-encoding">文件名编码</label>
+                  <select id="f-encoding">
+                    <option value="base64">base64（默认）</option>
+                    <option value="base32">base32</option>
+                    <option value="base32768">base32768</option>
+                  </select>
+                </div>
+                <div class="field" id="f-suffix-field">
+                  <label for="f-suffix">后缀（仅「关闭」时）</label>
+                  <input id="f-suffix" maxlength="20" spellcheck="false" placeholder=".bin" value=".bin">
+                </div>
+              </div>
+            </div>
+            <div class="field span2">
+              <label>状态</label>
+              <div id="form-status" class="status-line">新配置（未保存）</div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" id="btn-save-profile">保存配置</button>
+            <button class="btn" id="btn-activate-profile">设为当前配置</button>
+            <button class="btn ghost danger" id="btn-delete-profile">删除配置</button>
+          </div>
+          <div class="callout warn"><strong>重要：</strong>一旦往云盘上传了密文，密码、盐值以及这 4 项加密参数就<strong>绝对不要</strong>再修改（改动后 OpenList 将无法读取旧数据）。建议用左侧「导出备份」留档（导出文件同样加密并带校验，不是明文）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="tab-panel hidden" id="panel-help">
+    <div class="card">
+      <div class="card-head">
+        <h2>使用流程</h2>
+        <p>OpenList 的 Crypt 驱动与 rclone crypt 完全兼容，本质是「相同的密码 + 参数 + 相同的加密格式」。本工具在本机完成同样的加密，所以手动上传的密文可以直接被 OpenList 读取。</p>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><h3>在 OpenList 建好 Crypt</h3><p>在云盘里新建一个空文件夹（如 /123/encrypted_storage），在 OpenList 中新建 Crypt 存储，远程路径填它，记下你填的 6 项参数。</p></div>
+        <div class="step"><div class="num">2</div><h3>在「配置」页保存配置</h3><p>点「新建配置」，填名称和 OpenList 里的主密码、盐值；下方 4 项参数（文件名加密、目录名加密、编码、后缀）默认是 标准 / 启用 / base64 / .bin，按 OpenList 里实际的 Crypt 配置修改后保存。</p></div>
+        <div class="step"><div class="num">3</div><h3>本地加密（可备份配置）</h3><p>在「加密」页选择文件/文件夹和输出目录，确认页面上的 4 项参数与 OpenList 一致（来自当前配置，可直接在此修改并同步回配置）。如果要分享给别人解密，勾选输出目录下方的「备份当前加密配置」，点「开始加密」。选择文件夹时，输出目录下会生成加密后的文件夹（如 test → fdujs…），配置备份文件生成在输出目录内、与输出文件同级（<code>&lt;输出目录名&gt;.年-月-日.config-backup.json</code>）。</p></div>
+        <div class="step"><div class="num">4</div><h3>手动上传到云盘</h3><p>用网盘客户端或网页，把输出目录里的<strong>内容</strong>原样上传到 Crypt 的「远程路径」文件夹。之后在 OpenList 的 Crypt 挂载点里就能正常浏览、在线解密、播放。</p></div>
+      </div>
+      <h3 class="help-sub">需要拿回明文时</h3>
+      <ul class="help-list">
+        <li>在「解密」页选择密文目录（从云盘下载回来的，或本工具的输出目录），指定输出目录，点「开始解密」即可还原原始文件名和内容。</li>
+        <li><strong>分享配置解密（临时分享配置）：</strong>在加密页勾选「备份当前加密配置」后，加密完成时会在输出目录内、与输出文件同级生成一份 <code>&lt;输出目录名&gt;.年-月-日.config-backup.json</code>，里面备份了当前<strong>全部配置</strong>以及本次加密实际使用的密码、盐值和 4 项参数（内容已加密保存，加载时自动解密）。把密文和这份配置备份文件交给接收方，对方在「解密」页勾选<strong>「添加解密配置」</strong>，点<strong>「选择配置」</strong>选中该备份文件：左上角的「当前配置」会变成<strong>「临时分享配置」</strong>，解密参数自动套用分享文件里的值，直接选择密文目录和输出目录点「开始解密」即可。临时分享配置只用于本次解密，<strong>不会写入或修改接收方自己的配置</strong>；解密后取消勾选即恢复使用自己的配置。另外「配置」页的「导出备份」与这里的配置备份使用同一套加密方式（均带完整性校验、可互相通用）：「导出备份」生成的文件既能用「配置」页的「导入备份」导入（会加入自己的配置列表），也能在「解密」页作为「临时分享配置」加载；反过来，加密输出时生成的配置备份也能用「导入备份」导入。</li>
+        <li>解密必须使用<strong>同一套配置</strong>；密码/盐值不对会认证失败并跳过该文件，不会产出损坏的明文。配置备份文件内容已加密，但仍建议<strong>私下发送给接收方，不要和密文一起上传到网盘或公开分享</strong>。</li>
+        <li>云盘里由 OpenList 自己加密上传的文件，同样可以下载后用本工具解密。</li>
+      </ul>
+      <h3 class="help-sub">配置与日志</h3>
+      <ul class="help-list">
+        <li><strong>配置自动保存：</strong>每个配置保存 名称、主密码、盐值 和 4 项加密参数（文件名加密、目录名加密、文件名编码、后缀）；「保存配置」后立即写入配置文件。加密 / 解密页显示的 4 项就是当前配置的参数：在任一页修改都会立即同步回当前配置（并同步到另一页），切换当前配置会自动套用该配置的 4 项参数。程序内置一个「默认配置」（主密码 zuimoliyan、标准、目录名加密、base64、后缀 .bin）；默认配置为内置只读，<strong>不允许修改，也不允许删除</strong>，如需自定义不同参数请点「＋ 新建」创建新配置。</li>
+        <li><strong>备份配置：</strong>「配置」页左侧的「导出备份 / 导入备份」可把全部配置（名称、明文密码、盐值和 4 项加密参数）导出为 JSON 文件。导出时会弹出「另存为」对话框，可自行选择保存文件夹和文件名（浏览器不支持时会退回到默认下载文件夹）。请妥善保管，换电脑时导入即可。接收方也可以在「解密」页勾选「添加解密配置」并选择该备份文件，按临时分享配置直接解密（不修改本机配置）。</li>
+        <li><strong>日志：</strong>点击右上角「查看日志」会直接在页面弹窗中显示本次运行的完整日志（含每个文件的加密/解密记录、跳过与失败原因），打开期间自动刷新，可「复制全部」或「保存为 txt 文件」；任务卡片里也有「查看全部日志」和「复制日志」。</li>
+        <li><strong>退出：</strong>右上角「退出程序」会停止本地服务；直接关闭浏览器标签页不会退出后台服务，再次双击 exe 会重新打开同一个网页。</li>
+      </ul>
+      <h3 class="help-sub">兼容性与注意事项</h3>
+      <ul class="help-list">
+        <li><strong>只在本机运行：</strong>服务只监听 127.0.0.1，文件不会离开你的电脑，上传由你自己完成。</li>
+        <li><strong>参数必须一致：</strong>本工具默认配置是 文件名加密=标准、目录名加密=启用、文件名编码=base64、后缀=.bin；如果 OpenList 里的 Crypt 用的是别的组合（例如 rclone 默认的 关闭 / 禁用 / .bin / base64），在配置页或加密 / 解密页把 4 项改成一样的即可（把云盘里已有的密文文件名输入解密页的「名称解密预览」可以快速核对）。</li>
+        <li><strong>不要改配置：</strong>已有密文后修改参数会导致 OpenList 读不出旧数据（rclone 官方同样如此警告）。建议用导出的备份文件留档。</li>
+        <li><strong>「关闭」文件名加密时：</strong>文件名保持明文并追加后缀（如 照片.jpg.bin）；「标准」会把文件名整体加密；「混淆」只是弱混淆，不建议用于敏感文件。</li>
+        <li><strong>目录名加密</strong>仅在文件名加密为「标准 / 混淆」时有效；「关闭」时目录名始终是明文。</li>
+        <li><strong>大小写不敏感的云盘</strong>（部分网盘）可能让 base64 加密文件名产生大小写冲突，建议使用大小写敏感的存储，或改用 base32 / base32768。</li>
+        <li><strong>符号链接</strong>按普通文件处理；<strong>空文件夹</strong>会保留。加密文件比原文件多 32 字节文件头 + 每 64 KiB 多 16 字节校验标签，属于正常现象。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div id="log-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="log-modal-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="log-modal-title">运行日志</h2>
+        <span class="modal-sub" id="log-modal-sub">加载中…</span>
+      </div>
+      <button class="btn small ghost" id="btn-log-close">关闭</button>
+    </div>
+    <div class="logbox logbox-big" id="log-view"><div class="log-empty">加载中…</div></div>
+    <div class="modal-foot">
+      <button class="btn small" id="btn-log-copy">复制全部</button>
+      <button class="btn small" id="btn-log-save">保存为 txt 文件</button>
+      <span class="modal-hint">打开期间每 1.5 秒自动刷新</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+<div id="bye" class="bye hidden">
+  <div class="bye-card">
+    <h2>程序已退出</h2>
+    <p id="bye-text">本地服务已停止，现在可以关闭此页面了。需要时再次双击 OpenListCryptLocal.exe 即可。</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const TOKEN = "__OLC_TOKEN__";
+  const VERSION = "__OLC_VERSION__";
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    tab: "encrypt",
+    profiles: [],
+    activeId: "",
+    editingId: null,
+    task: null,
+    since: 0,
+    running: false,
+    pollTimer: null,
+    formDirty: false,
+    share: null,       // temporary share config loaded from a backup file: { profile, filename }
+    shareMode: false,  // "添加解密配置" checkbox on the decrypt page
+  };
+
+  const MODE_LABEL = { off: "关闭", standard: "标准", obfuscate: "混淆" };
+  const ENC_LABEL = { base64: "base64", base32: "base32", base32768: "base32768" };
+  const STATE_LABEL = { starting: "准备中", running: "进行中", done: "已完成", cancelled: "已取消", error: "失败" };
+  // built-in defaults for the 4 crypt parameters (also used for a fresh profile)
+  const DEFAULT_OP = { filename_encryption: "standard", directory_name_encryption: true, encrypted_suffix: ".bin", filename_encoding: "base64" };
+
+  // ------------------------------------------------------------------ utils
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  function human(n) {
+    n = Number(n) || 0;
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let v = n, i = 0;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? String(Math.round(v)) : v.toFixed(v >= 100 ? 0 : 1)) + " " + units[i];
+  }
+  function stamp(d) {
+    const p = (x) => String(x).padStart(2, "0");
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function toast(msg, type, ms) {
+    const t = el("div", "toast " + (type || ""), msg);
+    $("toast-wrap").appendChild(t);
+    const life = ms || (type === "err" ? 6500 : 3800);
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, life);
+  }
+  async function api(path, opts) {
+    opts = opts || {};
+    const init = { method: opts.method || "GET", headers: { "X-Auth-Token": TOKEN } };
+    if (opts.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(opts.body);
+    }
+    let res;
+    try { res = await fetch(path, init); }
+    catch (e) { throw new Error("无法连接本地服务，程序可能已经退出"); }
+    let data = null;
+    const ct = res.headers.get("Content-Type") || "";
+    if (ct.indexOf("application/json") !== -1) data = await res.json().catch(() => null);
+    if (!res.ok) { const err = new Error((data && data.error) || ("请求失败（HTTP " + res.status + "）")); err.status = res.status; throw err; }
+    return data;
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = el("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  // ------------------------------------------------------------------ tabs
+  function setTab(tab) {
+    if (["encrypt", "decrypt", "config", "help"].indexOf(tab) === -1) tab = "encrypt";
+    state.tab = tab;
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    ["encrypt", "decrypt", "config", "help"].forEach((name) => {
+      $("panel-" + name).classList.toggle("hidden", name !== tab);
+    });
+    const showBar = tab === "encrypt" || tab === "decrypt";
+    $("config-bar").classList.toggle("hidden", !showBar);
+    updateTaskCardVisibility();
+    renderActiveBar();
+    try { history.replaceState(null, "", "#" + tab); } catch (e) {}
+  }
+  function updateTaskCardVisibility() {
+    const opTab = state.tab === "encrypt" || state.tab === "decrypt";
+    $("task-card").classList.toggle("hidden", !(state.task && opTab));
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  $("btn-goto-config").addEventListener("click", () => { setTab("config"); });
+
+  // ------------------------------------------------------------------ active bar
+  function profileById(id) {
+    return state.profiles.find((x) => x.id === id) || null;
+  }
+  function activeProfile() {
+    return profileById(state.activeId);
+  }
+  function isBuiltinProfile(p) {
+    return !!(p && (p.builtin === true || p.id === "default" || p.name === "默认配置"));
+  }
+  function profileOp(p) {
+    p = p || {};
+    return {
+      filename_encryption: p.filename_encryption || DEFAULT_OP.filename_encryption,
+      directory_name_encryption: p.directory_name_encryption !== undefined ? !!p.directory_name_encryption : DEFAULT_OP.directory_name_encryption,
+      encrypted_suffix: p.encrypted_suffix || DEFAULT_OP.encrypted_suffix,
+      filename_encoding: p.filename_encoding || DEFAULT_OP.filename_encoding,
+    };
+  }
+  function opShort(p) {
+    const op = profileOp(p);
+    const parts = [MODE_LABEL[op.filename_encryption] || op.filename_encryption];
+    if (op.filename_encryption !== "off") parts.push(op.directory_name_encryption ? "目录加密" : "目录明文");
+    parts.push(ENC_LABEL[op.filename_encoding] || op.filename_encoding);
+    if (op.filename_encryption === "off") parts.push(op.encrypted_suffix);
+    return parts.join(" · ");
+  }
+  function shareProfile() {
+    return state.share && state.share.profile ? state.share.profile : null;
+  }
+  function renderActiveBar() {
+    const sel = $("active-select");
+    const label = $("active-label");
+    const shareNameEl = $("share-profile-name");
+    const chips = $("active-summary");
+    // decrypt page in "添加解密配置" mode: the top-left selector becomes 临时分享配置
+    if (state.tab === "decrypt" && state.shareMode) {
+      label.textContent = "临时分享配置";
+      label.classList.add("share");
+      sel.classList.add("hidden");
+      shareNameEl.classList.remove("hidden");
+      const sp = shareProfile();
+      if (sp) {
+        shareNameEl.textContent = sp.name;
+        shareNameEl.classList.remove("warn");
+        shareNameEl.title = state.share.filename ? "来自配置备份：" + state.share.filename : "";
+      } else {
+        shareNameEl.textContent = "尚未选择配置";
+        shareNameEl.classList.add("warn");
+        shareNameEl.title = "请点「选择配置」加载对方提供的配置备份文件";
+      }
+      chips.innerHTML = "";
+      if (state.share && sp) {
+        const fileChip = el("span", "chip warn", "配置备份：" + (state.share.filename || "已加载"));
+        fileChip.title = state.share.filename || "";
+        chips.appendChild(fileChip);
+        const opChip = el("span", "chip gray", opShort(sp));
+        opChip.title = "临时分享配置的加密参数（仅用于本次解密）";
+        chips.appendChild(opChip);
+        chips.appendChild(el("span", "chip", "仅本次解密生效"));
+      } else {
+        chips.appendChild(el("span", "chip warn", "请点「选择配置」加载配置备份文件（*.json）"));
+      }
+      updateConflictStars();
+      return;
+    }
+    label.textContent = "当前配置";
+    label.classList.remove("share");
+    shareNameEl.classList.add("hidden");
+    sel.classList.remove("hidden");
+    sel.innerHTML = "";
+    if (!state.profiles.length) {
+      const o = el("option", "", "（暂无配置）");
+      o.value = "";
+      sel.appendChild(o);
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      state.profiles.forEach((p) => {
+        const o = el("option", "", p.name);
+        o.value = p.id;
+        if (p.id === state.activeId) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+    chips.innerHTML = "";
+    const p = activeProfile();
+    if (!p) {
+      chips.appendChild(el("span", "chip warn", "还没有配置，请先到「配置」页创建"));
+      updateConflictStars();
+      return;
+    }
+    chips.appendChild(el("span", "chip", "主密码：已保存"));
+    chips.appendChild(el("span", "chip" + (p.salt ? "" : " warn"), p.salt ? "盐值：已保存" : "盐值：未设置"));
+    const opChip = el("span", "chip gray", opShort(p));
+    opChip.title = "当前配置的加密参数（加密 / 解密页共用）";
+    chips.appendChild(opChip);
+    updateConflictStars();
+  }
+  function applyActiveProfileToPages() {
+    const p = activeProfile();
+    const op = p ? profileOp(p) : Object.assign({}, DEFAULT_OP);
+    applyOp("enc", op);
+    applyOp("dec", shareProfile() ? profileOp(shareProfile()) : op);
+  }
+  $("active-select").addEventListener("change", async (e) => {
+    const id = e.target.value;
+    if (!id) return;
+    try {
+      await api("/api/profile/activate", { method: "POST", body: { id } });
+      state.activeId = id;
+      applyActiveProfileToPages();
+      renderActiveBar();
+      renderProfileList();
+      if (state.editingId === id) loadProfileIntoForm(profileById(id));
+      updateFormStatus();
+      toast("已切换当前配置：" + (profileById(id) || {}).name + "（加密参数已自动套用）", "ok");
+    } catch (err) { toast(err.message, "err"); renderActiveBar(); }
+  });
+
+  // ------------------------------------------------------------------ profile list
+  function renderProfileList() {
+    const box = $("profile-items");
+    box.innerHTML = "";
+    if (!state.profiles.length) {
+      box.appendChild(el("div", "profile-empty", "还没有配置。点击右上角「＋ 新建」，按 OpenList 里 Crypt 驱动的配置填写即可。"));
+      return;
+    }
+    state.profiles.forEach((p) => {
+      const item = el("div", "profile-item" + (p.id === state.editingId ? " selected" : "") + (isBuiltinProfile(p) ? " builtin" : ""));
+      const top = el("div", "pi-top");
+      top.appendChild(el("div", "pi-name", p.name));
+      const badges = el("span", "pi-badges");
+      if (isBuiltinProfile(p)) badges.appendChild(el("span", "badge builtin", "内置"));
+      if (p.id === state.activeId) badges.appendChild(el("span", "badge", "当前"));
+      if (badges.children.length) top.appendChild(badges);
+      item.appendChild(top);
+      const parts = ["主密码 已保存", p.salt ? "盐值 已设置" : "盐值 为空", opShort(p)];
+      item.appendChild(el("div", "pi-sub", parts.join(" · ")));
+      item.addEventListener("click", () => {
+        loadProfileIntoForm(p);
+        renderProfileList();
+      });
+      box.appendChild(item);
+    });
+  }
+
+  // ------------------------------------------------------------------ form
+  const FORM_FIELDS = ["f-name", "f-password", "f-salt", "f-mode", "f-dir", "f-encoding", "f-suffix"];
+  function readFormOp() {
+    return {
+      filename_encryption: $("f-mode").value,
+      directory_name_encryption: $("f-dir").value === "true",
+      encrypted_suffix: ($("f-suffix").value.trim() || ".bin"),
+      filename_encoding: $("f-encoding").value,
+    };
+  }
+  function syncFormOpControls() {
+    const off = $("f-mode").value === "off";
+    const locked = isBuiltinProfile(profileById(state.editingId));
+    $("f-dir").disabled = locked || off;
+    $("f-suffix").disabled = locked;
+    const sf = $("f-suffix-field");
+    if (sf) sf.classList.toggle("hidden", !off);
+    const grid = $("f-mode").closest(".form-grid");
+    if (grid) grid.classList.toggle("three", !off);
+  }
+  function setFormOp(op) {
+    op = profileOp(op);
+    $("f-mode").value = op.filename_encryption;
+    $("f-dir").value = op.directory_name_encryption ? "true" : "false";
+    $("f-encoding").value = op.filename_encoding;
+    $("f-suffix").value = op.encrypted_suffix;
+    syncFormOpControls();
+  }
+  function collectForm() {
+    return Object.assign({
+      id: state.editingId || undefined,
+      name: $("f-name").value.trim(),
+      password: $("f-password").value,
+      salt: $("f-salt").value,
+    }, readFormOp());
+  }
+  function snapshotOfForm() { return JSON.stringify(collectForm()); }
+  let savedSnapshot = "";
+  function markFormDirty() {
+    if (!state.formDirty) { state.formDirty = true; }
+    updateFormStatus();
+  }
+  function updateFormStatus(text, cls) {
+    const st = $("form-status");
+    if (text) { st.textContent = text; st.className = "status-line " + (cls || ""); return; }
+    st.className = "status-line";
+    if (!state.editingId) {
+      st.textContent = state.formDirty ? "新配置（尚未保存）" : "新配置（未保存）";
+      if (state.formDirty) st.classList.add("dirty");
+      return;
+    }
+    const p = state.profiles.find((x) => x.id === state.editingId);
+    if (!p) { st.textContent = "未保存的配置"; return; }
+    if (isBuiltinProfile(p)) {
+      st.textContent = "内置配置 · 不可修改、不可删除" + (p.id === state.activeId ? " · 当前配置" : "");
+      st.classList.add("saved");
+      return;
+    }
+    if (state.formDirty && snapshotOfForm() !== savedSnapshot) {
+      st.textContent = "有未保存的修改";
+      st.classList.add("dirty");
+    } else {
+      st.textContent = "已保存 · " + (p.id === state.activeId ? "当前配置" : "未设为当前") + " · 更新于 " + (p.updated_at || "");
+    }
+  }
+  function setFormLocked(locked) {
+    FORM_FIELDS.forEach((id) => { $(id).disabled = locked; });
+    document.querySelectorAll("#panel-config .eye").forEach((b) => { b.disabled = locked; });
+    if (!locked) syncFormOpControls();
+  }
+  function setFormButtons() {
+    const has = !!state.editingId;
+    const editing = has ? profileById(state.editingId) : null;
+    const builtin = isBuiltinProfile(editing);
+    $("btn-activate-profile").disabled = !has;
+    $("btn-delete-profile").disabled = !has || builtin;
+    $("btn-delete-profile").title = builtin ? "默认配置为内置配置，不允许删除" : "";
+    $("btn-save-profile").disabled = builtin;
+    $("btn-save-profile").title = builtin ? "默认配置为内置配置，不允许修改；如需自定义请点「＋ 新建」" : "";
+    setFormLocked(builtin);
+    $("btn-activate-profile").textContent = state.editingId && state.editingId === state.activeId ? "已是当前配置" : "设为当前配置";
+    $("btn-activate-profile").disabled = !has || state.editingId === state.activeId;
+  }
+  function loadProfileIntoForm(p) {
+    state.editingId = p.id;
+    $("f-name").value = p.name || "";
+    $("f-password").value = p.password || "";
+    $("f-salt").value = p.salt || "";
+    setFormOp(p);
+    state.formDirty = false;
+    savedSnapshot = JSON.stringify(collectForm());
+    $("form-title").textContent = isBuiltinProfile(p) ? "默认配置（内置 · 不可修改）" : "编辑配置";
+    setFormButtons();
+    updateFormStatus();
+  }
+  function newProfile() {
+    state.editingId = null;
+    $("f-name").value = "";
+    $("f-password").value = "";
+    $("f-salt").value = "";
+    setFormOp(DEFAULT_OP);
+    state.formDirty = false;
+    savedSnapshot = "";
+    $("form-title").textContent = "新建配置";
+    setFormButtons();
+    updateFormStatus("新配置（未保存）");
+  }
+  FORM_FIELDS.forEach((id) => {
+    $(id).addEventListener("input", markFormDirty);
+    $(id).addEventListener("change", () => { markFormDirty(); syncFormOpControls(); });
+  });
+  document.querySelectorAll(".eye").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const inp = $(btn.dataset.eye);
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "隐藏" : "显示";
+    });
+  });
+
+  $("btn-new-profile").addEventListener("click", () => { newProfile(); renderProfileList(); });
+  $("btn-save-profile").addEventListener("click", async () => {
+    const f = collectForm();
+    if (isBuiltinProfile(profileById(state.editingId))) { toast("「默认配置」是内置配置，不允许修改；如需自定义请新建配置", "warn"); return; }
+    if (!f.name) { toast("请填写配置名称", "err"); $("f-name").focus(); return; }
+    if (!f.password) { toast("请填写主密码", "err"); $("f-password").focus(); return; }
+    const btn = $("btn-save-profile");
+    btn.disabled = true; btn.textContent = "保存中…";
+    try {
+      const res = await api("/api/profile/save", { method: "POST", body: f });
+      state.profiles = res.profiles || [];
+      state.activeId = res.active_id || "";
+      state.editingId = res.profile.id;
+      state.formDirty = false;
+      applyActiveProfileToPages();
+      renderActiveBar(); renderProfileList(); loadProfileIntoForm(res.profile); setFormButtons();
+      updateFormStatus("已保存 · " + (state.editingId === state.activeId ? "当前配置" : "未设为当前"), "saved");
+      toast("配置「" + res.profile.name + "」已保存", "ok");
+    } catch (err) {
+      toast(err.message, "err");
+    } finally {
+      btn.textContent = "保存配置";
+      setFormButtons();
+    }
+  });
+  $("btn-activate-profile").addEventListener("click", async () => {
+    if (!state.editingId) return;
+    try {
+      await api("/api/profile/activate", { method: "POST", body: { id: state.editingId } });
+      state.activeId = state.editingId;
+      applyActiveProfileToPages();
+      renderActiveBar(); renderProfileList(); setFormButtons(); updateFormStatus();
+      toast("已设为当前配置（加密参数已自动套用）", "ok");
+    } catch (err) { toast(err.message, "err"); }
+  });
+  $("btn-delete-profile").addEventListener("click", async () => {
+    if (!state.editingId) return;
+    const p = state.profiles.find((x) => x.id === state.editingId);
+    if (!p) return;
+    if (isBuiltinProfile(p)) { toast("「默认配置」是内置配置，不允许删除", "warn"); return; }
+    if (!confirm("确定删除配置「" + p.name + "」吗？\n\n删除后只是本工具不再保存这套参数，不会影响云盘里已经加密的文件。")) return;
+    try {
+      const res = await api("/api/profile/delete", { method: "POST", body: { id: p.id } });
+      state.profiles = res.profiles || [];
+      state.activeId = res.active_id || "";
+      applyActiveProfileToPages();
+      renderActiveBar(); renderProfileList();
+      if (state.activeId) loadProfileIntoForm(profileById(state.activeId));
+      else { newProfile(); }
+      toast("已删除配置「" + p.name + "」", "ok");
+    } catch (err) { toast(err.message, "err"); }
+  });
+
+  // ------------------------------------------------------------------ export / import config
+  $("btn-export-config").addEventListener("click", async () => {
+    if (!state.profiles.length) { toast("还没有可导出的配置", "warn"); return; }
+    let exported;
+    try { exported = await api("/api/config/export", { method: "POST", body: {} }); }
+    catch (err) { toast("导出失败：" + err.message, "err"); return; }
+    const n = exported.count || state.profiles.length;
+    if (!confirm("导出的备份文件将包含 " + n + " 个配置的密码、盐值和 4 项加密参数。\n内容与本机配置使用相同的加密与校验方式，不是明文；请妥善保管，不要发给不可信的人。\n\n继续导出？")) return;
+    const text = exported.text || "";
+    const name = "openlist-crypt-config-" + stamp(new Date()) + ".json";
+    // Browsers that support the "Save as" dialog (Chrome / Edge): the user can pick any folder (and filename).
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: "OpenList Crypt 配置备份（已加密）", accept: { "application/json": [".json"] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(new Blob([text], { type: "application/json" }));
+        await writable.close();
+        toast("配置备份已导出：" + (handle.name || name), "ok", 6000);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") { toast("已取消导出", "warn"); return; }
+        // other errors (e.g. blocked by the browser): fall back to a normal download
+      }
+    }
+    downloadBlob(new Blob([text], { type: "application/json" }), name);
+    toast("配置备份已保存到浏览器默认下载文件夹：" + name + "（当前浏览器不支持另存为对话框）", "ok", 6500);
+  });
+  $("btn-import-config").addEventListener("click", () => $("file-import-config").click());
+  $("file-import-config").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    let text;
+    try { text = await file.text(); }
+    catch (err) { toast("读取备份文件失败：" + file.name, "err"); return; }
+    if (!text || !text.trim()) { toast("备份文件是空的", "err"); return; }
+    try {
+      // dry-run first: lets the backend decrypt/verify and tell us how many profiles the file holds
+      const pre = await api("/api/config/import", { method: "POST", body: { text: text, dry_run: true } });
+      if (!pre.count) { toast("备份文件里没有配置", "warn"); return; }
+      if (!confirm("将导入 " + pre.count + " 个配置；同名或同 ID 的配置会被覆盖。继续？")) return;
+      const res = await api("/api/config/import", { method: "POST", body: { text: text } });
+      state.profiles = res.profiles || [];
+      state.activeId = res.active_id || "";
+      applyActiveProfileToPages();
+      renderActiveBar(); renderProfileList();
+      if (state.profiles.length) {
+        const target = profileById(state.activeId) || state.profiles[0];
+        loadProfileIntoForm(target);
+      } else newProfile();
+      let msg = "导入完成：成功 " + res.imported + " 个" + (res.failed && res.failed.length ? "，失败 " + res.failed.length + " 个" : "");
+      toast(msg, res.failed && res.failed.length ? "warn" : "ok", 6000);
+      if (res.failed && res.failed.length) console.warn("导入失败项：", res.failed);
+    } catch (err) { toast(err.message, "err"); }
+  });
+
+  // ------------------------------------------------------------------ per-page crypt parameters
+  const OP_PAGES = { enc: "encrypt", dec: "decrypt" };
+  const MODE_TEXT = { off: "关闭（Off）", standard: "标准（Standard）", obfuscate: "混淆（Obfuscate）" };
+  function readOp(prefix) {
+    return {
+      filename_encryption: $(prefix + "-mode").value,
+      directory_name_encryption: $(prefix + "-dir").value === "true",
+      encrypted_suffix: ($(prefix + "-suffix").value.trim() || ".bin"),
+      filename_encoding: $(prefix + "-encoding").value,
+    };
+  }
+  function syncOpControls(prefix) {
+    const off = $(prefix + "-mode").value === "off";
+    const shareMode = prefix === "dec" && state.shareMode;
+    const unlock = $(prefix + "-unlock");
+    if (prefix === "dec") {
+      unlock.disabled = shareMode;
+      if (shareMode) unlock.checked = false;
+      const unlockLabel = unlock.parentElement ? unlock.parentElement.querySelector("span") : null;
+      if (unlockLabel) unlockLabel.textContent = shareMode ? "参数由分享配置锁定" : "启用修改";
+      if (unlock.parentElement) {
+        unlock.parentElement.title = shareMode
+          ? "临时分享配置的密码、盐值和 4 项参数来自配置备份文件，仅用于本次解密，不可手动修改"
+          : "不勾选时仅锁定界面防止误触：参数仍按当前显示值生效，加密 / 解密照常使用；勾选后才能修改。";
+      }
+    }
+    // share mode: params come from the shared config file and cannot be edited
+    const locked = !unlock.checked || shareMode;
+    const card = $(prefix + "-mode").closest(".op-card");
+    if (card) {
+      card.classList.toggle("op-locked", locked);
+      card.classList.toggle("share-mode", shareMode);
+    }
+    [prefix + "-mode", prefix + "-encoding", prefix + "-suffix", prefix + "-dir"].forEach((id) => {
+      const node = $(id);
+      if (node) node.disabled = locked;
+    });
+    // 名称预览只是按当前方案试算、不会改动参数，临时分享配置下也保持可用
+    const pvLocked = shareMode ? false : locked;
+    [prefix + "-pv-sample", prefix + "-pv-kind", prefix + "-pv-btn"].forEach((id) => {
+      const node = $(id);
+      if (node) node.disabled = pvLocked;
+    });
+    $(prefix + "-dir").disabled = locked || off;
+    // 后缀输入框只在「文件名加密 = 关闭」时显示（此时后缀才生效）
+    const suffixField = $(prefix + "-suffix-field");
+    if (suffixField) suffixField.classList.toggle("hidden", !off);
+    const grid = $(prefix + "-mode").closest(".form-grid");
+    if (grid) grid.classList.toggle("three", !off);
+    const op = readOp(prefix);
+    const dirText = off ? "禁用（关闭模式不生效）" : (op.directory_name_encryption ? "启用（true）" : "禁用（false）");
+    const suffixText = off ? op.encrypted_suffix : "不使用";
+    $(prefix + "-op-summary").textContent =
+      "OpenList 对应填写：文件名加密 = " + (MODE_TEXT[op.filename_encryption] || op.filename_encryption) +
+      " · 目录名加密 = " + dirText + " · 加密后缀 = " + suffixText +
+      " · 文件名编码 = " + (ENC_LABEL[op.filename_encoding] || op.filename_encoding);
+    updateConflictStars();
+  }
+
+  // --- 修改标记：页面上的 4 项参数与当前配置不一致时，左上角显示橙色 *
+  function opEqual(a, b) {
+    if (a.filename_encryption !== b.filename_encryption) return false;
+    if (!!a.directory_name_encryption !== !!b.directory_name_encryption) return false;
+    if (a.filename_encoding !== b.filename_encoding) return false;
+    // 后缀只在文件名加密 = off 时生效
+    if (a.filename_encryption === "off"
+        && String(a.encrypted_suffix || "").trim() !== String(b.encrypted_suffix || "").trim()) return false;
+    return true;
+  }
+  function pageDiffersFromProfile(prefix) {
+    if (prefix === "dec" && state.shareMode) return false;
+    const p = activeProfile();
+    if (!p) return false;
+    return !opEqual(readOp(prefix), profileOp(p));
+  }
+  // 逐项比较页面参数与当前配置，返回哪些项不一致
+  function opFieldDiff(a, b) {
+    return {
+      filename_encryption: a.filename_encryption !== b.filename_encryption,
+      directory_name_encryption: !!a.directory_name_encryption !== !!b.directory_name_encryption,
+      filename_encoding: a.filename_encoding !== b.filename_encoding,
+      encrypted_suffix: a.filename_encryption === "off"
+        && String(a.encrypted_suffix || "").trim() !== String(b.encrypted_suffix || "").trim(),
+    };
+  }
+  function updateFieldConflictStars(prefix) {
+    const p = activeProfile();
+    const diff = (prefix === "dec" && state.shareMode) || !p
+      ? null
+      : opFieldDiff(readOp(prefix), profileOp(p));
+    const map = {
+      mode: "filename_encryption",
+      dir: "directory_name_encryption",
+      encoding: "filename_encoding",
+      suffix: "encrypted_suffix",
+    };
+    Object.keys(map).forEach((key) => {
+      const el = $(prefix + "-" + key);
+      const field = el ? el.closest(".field") : null;
+      if (field) field.classList.toggle("conflict", !!(diff && diff[map[key]]));
+    });
+  }
+  // --- 自动备份：当前加密方案 ≠ 内置「默认配置」时强制输出配置备份
+  let backupUserChoice = false;
+  function builtinProfile() {
+    return state.profiles.find((p) => isBuiltinProfile(p)) || null;
+  }
+  function encUsesBuiltinDefault() {
+    const p = activeProfile();
+    const d = builtinProfile();
+    if (!p || !d) return false;
+    if ((p.password || "") !== (d.password || "") || (p.salt || "") !== (d.salt || "")) return false;
+    return opEqual(readOp("enc"), profileOp(d));
+  }
+  function needsForcedBackup() {
+    return !encUsesBuiltinDefault();
+  }
+  function syncBackupForcedUi() {
+    const cb = $("enc-backup-config");
+    if (!cb) return;
+    const forced = needsForcedBackup();
+    if (forced) {
+      if (!cb.disabled) backupUserChoice = cb.checked;
+      cb.checked = true;
+      cb.disabled = true;
+      cb.title = "当前加密方案与内置「默认配置」不一致：会自动输出配置备份文件，接收方加载该备份后才能解密（不可取消）";
+    } else {
+      cb.disabled = false;
+      cb.checked = backupUserChoice;
+      cb.title = "加密完成后，在输出目录内生成一份配置备份文件（<输出目录名>.年-月-日.config-backup.json），与输出文件同级，包含当前全部配置和本次实际使用的加密方案。";
+    }
+    const row = cb.closest(".backup-row");
+    if (row) row.classList.toggle("forced", forced);
+    const hint = $("enc-backup-hint");
+    if (hint) {
+      hint.innerHTML = forced
+        ? "当前配置与内置「默认配置」不一致：<strong>会自动生成</strong> <code>&lt;输出目录名&gt;.年-月-日.config-backup.json</code>（内容已加密），否则接收方无法解密"
+        : "完成后在输出目录内、与输出文件同级生成 <code>&lt;输出目录名&gt;.年-月-日.config-backup.json</code>（内容已加密），接收方加载后即可解密";
+    }
+    const labelSpan = cb.parentElement ? cb.parentElement.querySelector("span") : null;
+    if (labelSpan) labelSpan.textContent = forced ? "备份当前加密配置（已自动勾选）" : "备份当前加密配置";
+  }
+  function updateConflictStars() {
+    syncBackupForcedUi();
+    const encDiff = pageDiffersFromProfile("enc");
+    const decDiff = pageDiffersFromProfile("dec");
+    const encCard = $("enc-mode").closest(".op-card");
+    const decCard = $("dec-mode").closest(".op-card");
+    if (encCard) encCard.classList.toggle("conflict", encDiff);
+    if (decCard) decCard.classList.toggle("conflict", decDiff);
+    updateFieldConflictStars("enc");
+    updateFieldConflictStars("dec");
+    const label = $("active-label");
+    if (!label) return;
+    if (state.tab === "decrypt" && state.shareMode) {
+      label.classList.remove("conflict");
+      label.removeAttribute("title");
+      return;
+    }
+    const p = activeProfile();
+    const any = encDiff || decDiff;
+    label.classList.toggle("conflict", any);
+    const tip = any
+      ? "页面上的加密参数与当前配置" + (p ? "「" + p.name + "」" : "") + "不一致（已修改，目前只在本次加密 / 解密时生效）"
+      : "";
+    if (tip) label.title = tip; else label.removeAttribute("title");
+    [encCard, decCard].forEach((card) => {
+      if (!card) return;
+      const h = card.querySelector(".card-head h2");
+      if (!h) return;
+      if (tip) h.title = tip; else h.removeAttribute("title");
+    });
+  }
+  function applyOp(prefix, op) {
+    op = profileOp(op);
+    $(prefix + "-mode").value = op.filename_encryption;
+    $(prefix + "-dir").value = op.directory_name_encryption ? "true" : "false";
+    $(prefix + "-encoding").value = op.filename_encoding;
+    $(prefix + "-suffix").value = op.encrypted_suffix;
+    syncOpControls(prefix);
+  }
+  // The 4 controls on both pages ARE the active profile's crypt parameters:
+  // editing either page mirrors to the other page, the config form (when it
+  // shows the same profile) and is persisted into that profile (debounced).
+  let opSaveTimer = null;
+  let builtinOverrideHintShown = false;
+  function syncActiveOp(prefix) {
+    if (prefix === "dec" && state.shareMode) {
+      // 临时分享配置 only drives this decryption; never mirror or persist it
+      syncOpControls("dec");
+      return;
+    }
+    const op = readOp(prefix);
+    const other = prefix === "enc" ? "dec" : "enc";
+    // when a share config is loaded, keep the decrypt page on the share's scheme
+    if (other === "dec" && state.share) {
+      applyOp("dec", shareProfile());
+    } else {
+      applyOp(other, op);
+    }
+    const p = activeProfile();
+    if (!p) return;
+    if (isBuiltinProfile(p)) {
+      // 默认配置为内置只读配置：页面参数修改仅对本次操作生效，不写回配置
+      if (!builtinOverrideHintShown) {
+        builtinOverrideHintShown = true;
+        toast("「默认配置」为内置配置，页面参数修改仅对本次操作生效，不会写回默认配置；如需长期保存请新建配置", "warn", 6500);
+      }
+      return;
+    }
+    Object.assign(p, op);
+    renderActiveBar();
+    renderProfileList();
+    if (state.editingId === p.id) {
+      setFormOp(op);
+      if (!state.formDirty) savedSnapshot = JSON.stringify(collectForm());
+      updateFormStatus();
+    }
+    clearTimeout(opSaveTimer);
+    const pid = p.id;
+    opSaveTimer = setTimeout(async () => {
+      const cur = profileById(pid);
+      if (!cur) return;
+      try {
+        const res = await api("/api/profile/params", { method: "POST", body: { id: pid, settings: profileOp(cur) } });
+        if (res && res.profile) {
+          state.profiles = res.profiles || state.profiles;
+          if (state.editingId === pid && !state.formDirty) {
+            savedSnapshot = JSON.stringify(collectForm());
+            updateFormStatus();
+          }
+        }
+      } catch (err) { toast("保存加密参数失败：" + err.message, "err", 6000); }
+    }, 250);
+  }
+  Object.keys(OP_PAGES).forEach((prefix) => {
+    ["-mode", "-dir", "-encoding", "-suffix"].forEach((suffix) => {
+      const node = $(prefix + suffix);
+      node.addEventListener("change", () => { syncOpControls(prefix); syncActiveOp(prefix); });
+      if (suffix === "-suffix") node.addEventListener("input", () => { syncOpControls(prefix); syncActiveOp(prefix); });
+    });
+    $(prefix + "-pv-btn").addEventListener("click", () => opPreview(prefix));
+    $(prefix + "-pv-sample").addEventListener("keydown", (e) => { if (e.key === "Enter") opPreview(prefix); });
+    $(prefix + "-unlock").addEventListener("change", () => syncOpControls(prefix));
+  });
+  // 「恢复为当前配置」：把两页参数重置回当前选中配置的值，清除橙色 * 标记
+  ["enc", "dec"].forEach((prefix) => {
+    const btn = $(prefix + "-op-reset");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      if (prefix === "dec" && state.shareMode) return;
+      const p = activeProfile();
+      if (!p) { toast("请先选择一个配置", "warn"); return; }
+      const op = profileOp(p);
+      builtinOverrideHintShown = false;
+      applyOp("enc", op);
+      if (!state.shareMode) applyOp("dec", op);
+      updateConflictStars();
+      toast("已恢复为当前配置「" + p.name + "」的参数", "ok");
+    });
+  });
+  $("enc-backup-config").addEventListener("change", () => {
+    const cb = $("enc-backup-config");
+    if (!cb.disabled) backupUserChoice = cb.checked;
+  });
+  async function opPreview(prefix) {
+    const sample = $(prefix + "-pv-sample").value.trim();
+    const out = $(prefix + "-pv-out");
+    if (!sample) { toast("请先输入一个示例名称", "warn"); $(prefix + "-pv-sample").focus(); return; }
+    const encrypting = prefix === "enc";
+    const shareOn = !encrypting && state.shareMode;
+    const sp = shareOn ? shareProfile() : null;
+    const p = shareOn ? sp : state.profiles.find((x) => x.id === state.activeId);
+    if (!p) {
+      if (shareOn) toast("请先点「选择配置」加载配置备份文件", "warn");
+      else { toast("请先到「配置」页创建并选择一个配置（保存主密码和盐值）", "warn"); setTab("config"); }
+      return;
+    }
+    const op = readOp(prefix);
+    const body = Object.assign({
+      password: p.password, salt: p.salt, sample: sample,
+      is_dir: $(prefix + "-pv-kind").value === "dir",
+      direction: encrypting ? "encrypt" : "decrypt",
+    }, op);
+    try {
+      const res = await api("/api/preview", { method: "POST", body: body });
+      if (!res.ok) {
+        out.className = "preview-out err";
+        out.textContent = (encrypting ? "无法加密这个名称：" : "无法解密这个名称：") + (res.error || "未知错误");
+        return;
+      }
+      out.className = "preview-out ok";
+      if (encrypting) out.textContent = sample + "  →  " + res.encrypted;
+      else out.textContent = sample + "  →  " + res.decrypted;
+    } catch (err) {
+      out.className = "preview-out err";
+      out.textContent = err.message;
+    }
+  }
+
+  // ------------------------------------------------------------------ pickers (buttons only + chips)
+  function pathsOf(input) {
+    return input.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  }
+  function renderPickList(textarea) {
+    const list = $(textarea.id + "-list");
+    const empty = $(textarea.id + "-empty");
+    if (!list) return;
+    const paths = pathsOf(textarea);
+    list.innerHTML = "";
+    list.classList.toggle("hidden", !paths.length);
+    if (empty) empty.classList.toggle("hidden", !!paths.length);
+    paths.forEach((p) => {
+      const chip = el("span", "path-chip");
+      chip.title = p;
+      chip.appendChild(el("span", "path-chip-text", p));
+      const x = el("button", "path-chip-x", "×");
+      x.type = "button"; x.title = "移除";
+      x.addEventListener("click", () => {
+        textarea.value = pathsOf(textarea).filter((q) => q !== p).join("\n");
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      chip.appendChild(x);
+      list.appendChild(chip);
+    });
+  }
+  function renderDest(input) {
+    const btn = $(input.id + "-btn");
+    if (!btn) return;
+    const span = btn.querySelector(".pick-dest-text");
+    const v = input.value.trim();
+    if (v) {
+      span.textContent = v;
+      btn.title = v;
+      btn.classList.add("has-value");
+    } else {
+      span.textContent = "选择输出文件夹";
+      btn.title = "选择输出目录";
+      btn.classList.remove("has-value");
+    }
+  }
+  ["enc-sources", "dec-sources"].forEach((id) => {
+    $(id).addEventListener("input", () => renderPickList($(id)));
+  });
+  ["enc-dest", "dec-dest"].forEach((id) => {
+    $(id).addEventListener("input", () => renderDest($(id)));
+  });
+  document.querySelectorAll("[data-pick]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const kind = btn.dataset.pick;
+      const target = $(btn.dataset.target);
+      const destSpan = btn.querySelector(".pick-dest-text");
+      const labelSpan = destSpan || btn.querySelector(".btn-label");
+      const old = labelSpan ? labelSpan.textContent : btn.textContent;
+      btn.disabled = true;
+      if (labelSpan) labelSpan.textContent = destSpan ? "请在弹窗中选择…" : "选择中…";
+      else btn.textContent = "选择中…";
+      try {
+        const res = await api("/api/pick", { method: "POST", body: { kind } });
+        const paths = res.paths || [];
+        if (paths.length) {
+          if (target.tagName === "TEXTAREA") {
+            const cur = pathsOf(target);
+            paths.forEach((p) => { if (cur.indexOf(p) === -1) cur.push(p); });
+            target.value = cur.join("\n");
+          } else {
+            target.value = paths[0];
+          }
+          target.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      } catch (err) { toast(err.message, "err", 6000); }
+      finally {
+        btn.disabled = false;
+        if (destSpan) renderDest(target);
+        else if (labelSpan) labelSpan.textContent = old;
+        else btn.textContent = old;
+      }
+    });
+  });
+  document.querySelectorAll("[data-clear]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = $(btn.dataset.clear);
+      target.value = "";
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
+  ["enc-sources", "dec-sources"].forEach((id) => renderPickList($(id)));
+  ["enc-dest", "dec-dest"].forEach((id) => renderDest($(id)));
+
+  // ------------------------------------------------------------------ temporary share config (添加解密配置)
+  function syncShareUi() {
+    const on = state.shareMode;
+    $("dec-share-toggle").checked = on;
+    $("dec-share-row").classList.toggle("hidden", !on);
+    const fileEl = $("dec-share-file");
+    if (state.share && state.share.filename) {
+      fileEl.textContent = "已选择：" + state.share.filename;
+      fileEl.classList.add("ok");
+      $("dec-share-clear").classList.remove("hidden");
+    } else {
+      fileEl.textContent = "尚未选择配置备份文件（.json）";
+      fileEl.classList.remove("ok");
+      $("dec-share-clear").classList.add("hidden");
+    }
+    const note = $("dec-share-op-note");
+    note.classList.toggle("hidden", !on);
+    const sp = shareProfile();
+    if (on) {
+      note.textContent = sp
+        ? "正在使用临时分享配置「" + sp.name + "」：密码、盐值和 4 项参数来自配置备份文件，仅用于本次解密，不会改动你现有的配置。"
+        : "尚未选择配置备份文件：请点上方「选择配置」加载后再开始解密；参数将完全来自分享文件，不可手动修改。";
+    }
+    syncOpControls("dec");
+    renderActiveBar();
+  }
+  async function clearShareConfig() {
+    if (state.share) {
+      try { await api("/api/share/clear", { method: "POST", body: {} }); } catch (err) { /* keep going */ }
+    }
+    state.share = null;
+    state.shareMode = false;
+    applyActiveProfileToPages();
+    syncShareUi();
+  }
+  async function useShareBackupFile(file) {
+    let text;
+    try { text = await file.text(); }
+    catch (err) { toast("读取配置备份文件失败：" + file.name, "err", 7000); return; }
+    if (!text || !text.trim()) { toast("配置备份文件是空的：" + file.name, "err", 6000); return; }
+    try {
+      const res = await api("/api/share/load", { method: "POST", body: { data: text, filename: file.name } });
+      clearTimeout(opSaveTimer);
+      state.share = res.share;
+      state.shareMode = true;
+      applyOp("dec", profileOp(res.share.profile));
+      const pvOut = $("dec-pv-out");
+      pvOut.className = "preview-out";
+      pvOut.textContent = "解密后的真实名字会显示在这里，可拿它核对云盘里的密文文件名。";
+      syncShareUi();
+      toast("已加载临时分享配置「" + res.share.profile.name + "」：仅用于本次解密，不会改动你现有的配置。现在可以直接选择密文目录并开始解密。", "ok", 7500);
+    } catch (err) {
+      toast("加载配置备份失败：" + err.message, "err", 8000);
+    }
+  }
+  $("dec-share-toggle").addEventListener("change", async () => {
+    const on = $("dec-share-toggle").checked;
+    if (on) {
+      state.shareMode = true;
+      syncShareUi();
+      if (!state.share) toast("请点「选择配置」，选择对方加密时生成的配置备份文件（*.config-backup.json）", "ok", 5500);
+    } else {
+      await clearShareConfig();
+      toast("已退出临时分享配置，恢复使用当前配置", "ok");
+    }
+  });
+  $("dec-share-pick").addEventListener("click", () => {
+    const inp = $("dec-share-input");
+    inp.value = "";
+    inp.click();
+  });
+  $("dec-share-input").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const btn = $("dec-share-pick");
+    const labelSpan = btn.querySelector(".btn-label");
+    const old = labelSpan ? labelSpan.textContent : "";
+    btn.disabled = true;
+    if (labelSpan) labelSpan.textContent = "读取中…";
+    try { await useShareBackupFile(file); }
+    finally {
+      btn.disabled = false;
+      if (labelSpan) labelSpan.textContent = old;
+    }
+  });
+  $("dec-share-clear").addEventListener("click", async () => {
+    await clearShareConfig();
+    toast("已退出临时分享配置，恢复使用当前配置", "ok");
+  });
+
+  // ------------------------------------------------------------------ task
+  function setTaskButtons() {
+    const busy = state.running;
+    $("btn-start-encrypt").disabled = busy;
+    $("btn-start-decrypt").disabled = busy;
+    $("btn-start-encrypt").textContent = busy ? "任务进行中…" : "开始加密";
+    $("btn-start-decrypt").textContent = busy ? "任务进行中…" : "开始解密";
+  }
+  function beginTask(task) {
+    state.task = task;
+    state.since = task.last_seq || 0;
+    state.running = task.state === "starting" || task.state === "running";
+    $("task-log").innerHTML = "";
+    renderTask(task, true);
+    updateTaskCardVisibility();
+    setTaskButtons();
+    if (state.running) schedulePoll();
+  }
+  function schedulePoll() {
+    clearTimeout(state.pollTimer);
+    state.pollTimer = setTimeout(pollTask, 320);
+  }
+  async function pollTask() {
+    const t = state.task;
+    if (!t) return;
+    if (!state.running) return;
+    try {
+      const snap = await api("/api/task?id=" + encodeURIComponent(t.id) + "&since=" + state.since);
+      state.task = snap;
+      state.since = snap.last_seq || state.since;
+      renderTask(snap, false);
+      if (snap.state === "starting" || snap.state === "running") { schedulePoll(); return; }
+      state.running = false;
+      setTaskButtons();
+      updateTaskCardVisibility();
+      onTaskFinished(snap);
+    } catch (err) {
+      state.running = false;
+      setTaskButtons();
+      updateTaskCardVisibility();
+      toast(err.message, "err", 6000);
+    }
+  }
+  function renderTask(task, reset) {
+    const kindCn = task.kind === "encrypt" ? "加密" : "解密";
+    $("task-title").textContent = kindCn + "任务 · " + (task.profile_name || "");
+    const st = $("task-state");
+    st.textContent = STATE_LABEL[task.state] || task.state;
+    st.className = "task-state " + (task.state === "done" || task.state === "error" || task.state === "cancelled" ? task.state : "");
+
+    const total = task.bytes_total || 0;
+    const done = task.bytes_done || 0;
+    let ratio = 0;
+    if (task.state === "done") ratio = 1;
+    else if (total > 0) ratio = Math.min(1, done / total);
+    else if (task.files_total > 0) ratio = Math.min(1, task.files_done / task.files_total);
+    const bar = $("progress-bar");
+    bar.style.width = Math.round(ratio * 100) + "%";
+    bar.className = "progress-bar" + (task.state === "done" ? " done" : task.state === "error" ? " error" : task.state === "cancelled" ? " cancelled" : "");
+
+    $("task-count").textContent = "文件 " + (task.files_done || 0) + " / " + (task.files_total || 0) +
+      (task.summary ? "（成功 " + task.summary.files + " · 跳过 " + task.summary.skipped + " · 失败 " + task.summary.failed + "）" : "");
+    $("task-bytes").textContent = human(done) + " / " + human(total);
+    $("task-elapsed").textContent = "用时 " + (task.elapsed || 0) + " 秒";
+    $("task-current").textContent = task.state === "running" && task.current ? "正在处理：" + task.current : (task.state === "error" ? "错误：" + (task.error || "") : "");
+    const cancelBtn = $("btn-cancel-task");
+    cancelBtn.hidden = !(task.state === "starting" || task.state === "running");
+
+    const box = $("task-log");
+    if (reset) box.innerHTML = "";
+    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    if (task.logs && task.logs.length) {
+      const placeholder = box.querySelector(".log-empty");
+      if (placeholder) placeholder.remove();
+      task.logs.forEach((entry) => {
+        const line = el("div", "log-line " + (entry.level || "info"));
+        line.appendChild(el("span", "lt", entry.time));
+        line.appendChild(document.createTextNode(entry.msg));
+        box.appendChild(line);
+      });
+    } else if (!box.children.length) {
+      box.appendChild(el("div", "log-empty", "等待日志…"));
+    }
+    if (reset) { box.scrollTop = box.scrollHeight; }
+    else if (stick) { box.scrollTop = box.scrollHeight; }
+  }
+  function onTaskFinished(task) {
+    const kindCn = task.kind === "encrypt" ? "加密" : "解密";
+    if (task.state === "done") {
+      const s = task.summary || { files: 0, skipped: 0, failed: 0, bytes: 0 };
+      if (task.kind === "decrypt" && s.files === 0 && s.skipped > 0) {
+        toast("没有文件被解密：" + s.skipped + " 个文件被跳过。请检查当前配置（或临时分享配置）是否与加密时完全一致（密码、盐值、文件名加密、目录名加密、编码、后缀），详情见任务日志。", "warn", 9000);
+        return;
+      }
+      const extra = s.failed > 0 ? "，失败 " + s.failed + " 个（请查看日志）" : "";
+      const backupName = task.backup_file ? String(task.backup_file).split(/[\\/]/).pop() : "";
+      const backupNote = backupName ? "；配置备份已生成：" + backupName + "（与输出文件同级，位于输出目录内）" : "";
+      toast(kindCn + "完成：成功 " + s.files + " 个文件（" + human(s.bytes) + "），跳过 " + s.skipped + " 个" + extra + backupNote, s.failed > 0 ? "warn" : "ok", 6500);
+    } else if (task.state === "cancelled") {
+      toast("任务已取消，已完成的文件已保留", "warn", 5000);
+    } else if (task.state === "error") {
+      toast(kindCn + "失败：" + (task.error || "未知错误"), "err", 8000);
+    }
+  }
+  async function startTask(kind) {
+    if (state.running) { toast("已有任务正在运行", "warn"); return; }
+    const shareMode = kind === "decrypt" && state.shareMode;
+    if (shareMode) {
+      if (!shareProfile()) {
+        toast("已勾选「添加解密配置」，请先点「选择配置」加载对方提供的配置备份文件（*.json）", "warn", 6500);
+        return;
+      }
+    } else if (!state.activeId) {
+      toast("请先在「配置」页创建并选择一个配置", "warn");
+      setTab("config");
+      return;
+    }
+    const srcId = kind === "encrypt" ? "enc-sources" : "dec-sources";
+    const dstId = kind === "encrypt" ? "enc-dest" : "dec-dest";
+    const overwriteId = kind === "encrypt" ? "enc-overwrite" : "dec-overwrite";
+    const clean = (s) => s.trim().replace(/^"+|"+$/g, "");
+    const sources = $(srcId).value.split(/\r?\n/).map(clean).filter(Boolean);
+    const dest = clean($(dstId).value);
+    if (!sources.length) { toast(kind === "encrypt" ? "请先选择要加密的文件或文件夹" : "请先选择要解密的密文目录或文件", "err"); return; }
+    if (!dest) { toast("请选择输出目录", "err"); return; }
+    setTaskButtons();
+    $("btn-start-" + kind).disabled = true;
+    try {
+      const settings = readOp(kind === "encrypt" ? "enc" : "dec");
+      const body = {
+        kind: kind, profile_id: state.activeId || "", sources: sources, dest: dest,
+        overwrite: $(overwriteId).checked, settings: settings,
+        use_share: shareMode,
+        backup_config: kind === "encrypt" && ($("enc-backup-config").checked || needsForcedBackup()),
+      };
+      const res = await api("/api/task/start", { method: "POST", body: body });
+      beginTask(res.task);
+    } catch (err) {
+      toast(err.message, "err", 7000);
+    } finally {
+      setTaskButtons();
+    }
+  }
+  $("btn-start-encrypt").addEventListener("click", () => startTask("encrypt"));
+  $("btn-start-decrypt").addEventListener("click", () => startTask("decrypt"));
+  $("btn-cancel-task").addEventListener("click", async () => {
+    try {
+      const res = await api("/api/task/cancel", { method: "POST", body: {} });
+      if (res.ok) toast("正在取消任务，请稍候…", "warn");
+      else toast(res.message || "当前没有正在运行的任务", "warn");
+    } catch (err) { toast(err.message, "err"); }
+  });
+  $("btn-hide-task").addEventListener("click", () => {
+    if (state.running) { toast("任务运行中，完成或取消后才能收起", "warn"); return; }
+    state.task = null;
+    $("task-card").classList.add("hidden");
+  });
+  $("btn-copy-tasklog").addEventListener("click", async () => {
+    const lines = Array.from(document.querySelectorAll("#task-log .log-line")).map((n) => n.textContent).join("\n");
+    if (!lines) { toast("暂无日志可复制", "warn"); return; }
+    try {
+      await navigator.clipboard.writeText(lines);
+      toast("任务日志已复制到剪贴板", "ok");
+    } catch (err) {
+      const ta = el("textarea");
+      ta.value = lines; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("任务日志已复制到剪贴板", "ok"); }
+      catch (e2) { toast("复制失败，请使用「查看全部日志」", "err"); }
+      ta.remove();
+    }
+  });
+
+  // ------------------------------------------------------------------ logs viewer (in-page modal)
+  const logModal = $("log-modal");
+  let logTimer = null;
+  let logPlain = "";
+  async function refreshLogs() {
+    const view = $("log-view");
+    if (logModal.classList.contains("hidden")) return;
+    const stick = view.scrollHeight - view.scrollTop - view.clientHeight < 48;
+    try {
+      const data = await api("/api/logs");
+      const entries = data.entries || [];
+      view.innerHTML = "";
+      if (!entries.length) view.appendChild(el("div", "log-empty", "暂无日志"));
+      entries.forEach((entry) => {
+        const line = el("div", "log-line " + (entry.level || "info"));
+        line.appendChild(el("span", "lt", (entry.date || "") + " " + (entry.time || "")));
+        line.appendChild(document.createTextNode(entry.msg));
+        view.appendChild(line);
+      });
+      logPlain = entries.map((e) => (e.date || "") + " " + (e.time || "") + " [" + String(e.level || "info").toUpperCase() + "] " + e.msg).join("\n");
+      $("log-modal-sub").textContent = "共 " + entries.length + " 条 · 更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      if (stick) view.scrollTop = view.scrollHeight;
+    } catch (err) {
+      $("log-modal-sub").textContent = "读取日志失败：" + (err.message || err);
+    }
+  }
+  function openLogs() {
+    logModal.classList.remove("hidden");
+    $("log-view").innerHTML = '<div class="log-empty">加载中…</div>';
+    refreshLogs().then(() => { const v = $("log-view"); v.scrollTop = v.scrollHeight; });
+    if (logTimer) clearInterval(logTimer);
+    logTimer = setInterval(refreshLogs, 1500);
+  }
+  function closeLogs() {
+    logModal.classList.add("hidden");
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+  }
+  async function saveLogFile() {
+    try {
+      const res = await fetch("/api/logs/export", { headers: { "X-Auth-Token": TOKEN } });
+      if (!res.ok) throw new Error("保存日志失败（HTTP " + res.status + "）");
+      const blob = await res.blob();
+      const name = res.headers.get("X-Log-Filename") || ("openlist-crypt-log-" + stamp(new Date()) + ".txt");
+      downloadBlob(blob, name);
+      toast("日志已保存：" + name, "ok");
+    } catch (err) { toast(err.message || "保存日志失败", "err"); }
+  }
+  $("btn-view-log").addEventListener("click", openLogs);
+  $("btn-view-log2").addEventListener("click", openLogs);
+  $("btn-log-close").addEventListener("click", closeLogs);
+  $("btn-log-save").addEventListener("click", saveLogFile);
+  logModal.addEventListener("click", (e) => { if (e.target === logModal) closeLogs(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !logModal.classList.contains("hidden")) closeLogs(); });
+  $("btn-log-copy").addEventListener("click", async () => {
+    if (!logPlain) { toast("暂无日志可复制", "warn"); return; }
+    try { await navigator.clipboard.writeText(logPlain); toast("全部日志已复制到剪贴板", "ok"); }
+    catch (err) {
+      const ta = el("textarea");
+      ta.value = logPlain; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("全部日志已复制到剪贴板", "ok"); }
+      catch (e2) { toast("复制失败，请使用「保存为 txt 文件」", "err"); }
+      ta.remove();
+    }
+  });
+
+  // ------------------------------------------------------------------ shutdown
+  $("btn-shutdown").addEventListener("click", async () => {
+    if (state.running && !confirm("当前还有任务正在运行，退出会中断任务。\n确定要退出程序吗？")) return;
+    if (!state.running && !confirm("确定退出程序吗？退出后本地服务会停止，需要时再次双击 OpenListCryptLocal.exe 即可。")) return;
+    try {
+      await api("/api/shutdown", { method: "POST", body: {} });
+      $("run-pill").innerHTML = "<i style='background:#94a3b8;box-shadow:none'></i>服务已停止";
+      $("run-pill").style.background = "#f1f5f9";
+      $("run-pill").style.color = "#475569";
+      $("run-pill").style.borderColor = "#e2e8f0";
+      $("bye").classList.remove("hidden");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+
+  // ------------------------------------------------------------------ init
+  async function init() {
+    try {
+      const data = await api("/api/state");
+      state.profiles = data.profiles || [];
+      state.activeId = data.active_id || "";
+      state.share = data.share || null;
+      state.shareMode = !!state.share;
+      $("data-dir-label").textContent = data.config_file || data.data_dir || "";
+      const note = $("data-mode-note");
+      if (data.data_mode === "portable") {
+        note.textContent = "便携模式：配置文件与日志保存在 exe 所在文件夹，随 exe 一起复制/移动即可；exe 内部已内置「默认配置」，首次运行会自动创建。";
+      } else if (data.data_mode === "appdata") {
+        note.textContent = "数据保存在当前用户的应用数据目录（AppData）；程序内置的「默认配置」会在首次运行时自动创建。";
+      } else {
+        note.textContent = "";
+      }
+      applyActiveProfileToPages();
+      syncShareUi();
+      renderActiveBar();
+      if (state.profiles.length) {
+        const p = activeProfile() || state.profiles[0];
+        loadProfileIntoForm(p);
+      } else {
+        newProfile();
+      }
+      renderProfileList();
+      const wanted = (location.hash || "").replace("#", "");
+      if (wanted && wanted !== "encrypt" && ["encrypt", "decrypt", "config", "help"].indexOf(wanted) !== -1) setTab(wanted);
+      if (data.task) {
+        state.task = data.task;
+        state.since = data.task.last_seq || 0;
+        state.running = data.task.state === "starting" || data.task.state === "running";
+        renderTask(data.task, true);
+        setTaskButtons();
+        updateTaskCardVisibility();
+        if (state.running) schedulePoll();
+      }
+    } catch (err) {
+      toast(err.message, "err", 9000);
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
