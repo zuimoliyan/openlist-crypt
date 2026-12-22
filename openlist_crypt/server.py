@@ -39,6 +39,13 @@ MAX_BODY = 4 * 1024 * 1024
 PORTABLE_CONFIG_NAME = APP_NAME + ".config.json"
 PORTABLE_LOG_NAME = APP_NAME + ".log"
 
+# Log housekeeping: on startup a log larger than 2 MB is rotated to ``.log.old``;
+# once that backup is older than 7 days it is deleted automatically (checked at
+# startup and hourly while the program keeps running).
+LOG_ROTATE_BYTES = 2 * 1024 * 1024
+LOG_OLD_MAX_AGE_DAYS = 7
+LOG_OLD_CHECK_INTERVAL = 3600.0
+
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -1323,6 +1330,40 @@ def _open_browser_later(url: str) -> None:
     _open_in_browser(url)
 
 
+def _log_old_path(log_path: str) -> str:
+    return log_path + ".old"
+
+
+def _cleanup_log_old(log_path: str, now: float | None = None) -> bool:
+    """Delete ``<log>.old`` once it has existed for more than LOG_OLD_MAX_AGE_DAYS."""
+    old_path = _log_old_path(log_path)
+    try:
+        mtime = os.path.getmtime(old_path)
+    except OSError:
+        return False
+    if now is None:
+        now = time.time()
+    if now - mtime <= LOG_OLD_MAX_AGE_DAYS * 24 * 3600:
+        return False
+    try:
+        os.remove(old_path)
+    except OSError:
+        return False
+    return True
+
+
+def _log_old_janitor(log_path: str, log: "SessionLog") -> None:
+    """Background check: delete an expired ``.log.old`` while the app keeps running."""
+    while True:
+        time.sleep(LOG_OLD_CHECK_INTERVAL)
+        if _cleanup_log_old(log_path):
+            try:
+                log.add("info", "已自动清理超过 %d 天的旧日志备份：%s" % (
+                    LOG_OLD_MAX_AGE_DAYS, os.path.basename(_log_old_path(log_path))))
+            except Exception:  # noqa: BLE001
+                pass
+
+
 def _instance_file(data_dir: str) -> str:
     return os.path.join(data_dir, "instance.json")
 
@@ -1337,13 +1378,6 @@ def main() -> int:
         config_path = os.path.join(data_dir, "config.json")
         log_path = os.path.join(data_dir, "app.log")
         state_dir = data_dir
-    try:
-        if os.path.getsize(log_path) > 2 * 1024 * 1024:
-            os.replace(log_path, log_path + ".old")
-    except OSError:
-        pass
-    log = SessionLog(log_path)
-
     lock = _acquire_lock(state_dir)
     inst_path = _instance_file(state_dir)
     if lock is None:
@@ -1372,6 +1406,18 @@ def main() -> int:
             _msgbox("程序已在运行中。请在任务管理器中确认 OpenListCryptLocal.exe，或稍后再双击一次。")
         return 0
 
+    # Only the single owning instance touches the log files.
+    expired_cleaned = _cleanup_log_old(log_path)
+    try:
+        if os.path.getsize(log_path) > LOG_ROTATE_BYTES:
+            os.replace(log_path, _log_old_path(log_path))
+    except OSError:
+        pass
+    log = SessionLog(log_path)
+    if expired_cleaned:
+        log.add("info", "已自动清理超过 %d 天的旧日志备份：%s" % (
+            LOG_OLD_MAX_AGE_DAYS, os.path.basename(_log_old_path(log_path))))
+
     try:
         store = Store(config_path, log)
         server = AppServer(("127.0.0.1", 0), Handler, log, store, data_dir, data_mode)
@@ -1388,6 +1434,8 @@ def main() -> int:
 
         serve_thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True)
         serve_thread.start()
+        threading.Thread(target=_log_old_janitor, args=(log_path, log), daemon=True,
+                         name="olc-log-janitor").start()
 
         # control window on the main thread: two buttons, "打开浏览器界面" and "关闭进程".
         # OLC_NO_GUI=1 falls back to the old headless mode (used by automated tests).

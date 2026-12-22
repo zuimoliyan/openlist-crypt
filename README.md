@@ -158,7 +158,7 @@
 | 内容 | 位置 |
 |---|---|
 | 配置 | exe 同目录的 `OpenListCryptLocal.config.json`（加密文本，非明文 JSON） |
-| 运行日志 | exe 同目录的 `OpenListCryptLocal.log`（超过 2 MB 轮转为 `.log.old`） |
+| 运行日志 | exe 同目录的 `OpenListCryptLocal.log`（启动时超过 2 MB 轮转为 `.log.old`；`.log.old` 超过 7 天未更新会在启动时或运行中每小时自动删除） |
 | 单实例锁 / 实例信息 | `%TEMP%\OpenListCryptLocal\` |
 
 若 exe 所在目录不可写（例如放在 `C:\Program Files`），会自动退回 `%APPDATA%\OpenListCryptLocal\`。环境变量 `OLC_DATA_DIR` 可指定其他数据目录并关闭便携模式；`OLC_NO_BROWSER=1` 不自动打开浏览器；`OLC_NO_GUI=1` 无控制窗口运行。
