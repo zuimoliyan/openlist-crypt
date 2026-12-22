@@ -7,6 +7,7 @@
 [![最新版本](https://img.shields.io/github/v/release/zuimoliyan/openlist-crypt)](https://github.com/zuimoliyan/openlist-crypt/releases/latest)
 [![平台](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)](https://github.com/zuimoliyan/openlist-crypt/releases/latest)
 [![格式](https://img.shields.io/badge/rclone%20crypt-v1.75.2-2ea44f)](https://rclone.org/crypt/)
+[![协议](https://img.shields.io/badge/license-MITNC--1.0-orange)](LICENSE)
 
 ---
 
@@ -266,6 +267,18 @@ openlist-crypt/
 ### v1.3.x
 
 - 配置档案纳入 4 项加密参数；支持文件夹整体加解密、原生文件选择框、便携模式与单实例。
+
+---
+
+## 开源协议
+
+本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**，协议文本来自 [the-shop/mitnc](https://github.com/the-shop/mitnc)，完整条款见仓库根目录的 [`LICENSE`](LICENSE)。
+
+- 在 MIT 许可的基础上额外增加「NO CLAUDE」条款：禁止 Anthropic, PBC 及其关联方（Excluded Party）以任何目的使用、复制、抓取、训练、评测本作品；再分发或衍生作品也必须保留该限制。
+- 除上述限制外，任何人都可以免费使用、复制、修改、合并、发布、分发、再许可和／或销售本作品，只需保留版权声明与许可声明。
+- 本作品按「原样」提供，不附带任何明示或暗示的担保。
+
+使用、分发或修改本项目即表示你已阅读并同意 [`LICENSE`](LICENSE) 中的全部条款。
 
 ---
 
